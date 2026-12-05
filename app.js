@@ -1,9 +1,16 @@
-import { letters, readingLessons, readingSteps } from "./content/hangul.js";
+import { readingLessons, readingSteps } from "./content/hangul.js";
+import { letterLessons, letterSteps, ruleLessons, ruleSteps } from "./content/hangul-path.js";
+import { vocabularyLessons, vocabularySteps } from "./content/vocabulary.js";
 import { conversationLessons, conversationSteps } from "./content/conversation.js";
+import { initials, vowels, finals, letters, mixedVowels, doubleFinals, simpleFinalSounds,
+  vowelLayout, composeSyllable, splitSyllable } from "./content/letters.js";
 
 const storageKey = "krean-learning.progress.v1";
 const groups = [
-  { id: "reading", title: "韓文拼讀", description: "從字母、音節到收音", steps: readingSteps, icon: "book", lessons: readingLessons },
+  { id: "reading", title: "拼讀起步", description: "先拼出一格字，再試著聽出收音。", steps: readingSteps, icon: "book", lessons: readingLessons },
+  { id: "letters", title: "學完整字母", description: "逐組學完 19 個初聲和 21 個母音。", steps: letterSteps, icon: "book", lessons: letterLessons },
+  { id: "endings", title: "收音與音變", description: "把 27 種收音拼寫帶進單字和連讀。", steps: ruleSteps, icon: "sound", lessons: ruleLessons },
+  { id: "vocabulary", title: "基本單字", description: "練習人物、物品、餐點和場所，再用一句話說出來。", steps: vocabularySteps, icon: "book", lessons: vocabularyLessons },
   { id: "conversation", title: "生活會話", description: "在日常情境裡開口說", steps: conversationSteps, icon: "chat", lessons: conversationLessons },
 ];
 const lessons = groups.flatMap(group => group.lessons.map(lesson => ({ ...lesson, group })));
@@ -90,21 +97,22 @@ function completedCount() {
 }
 
 function courseGroup(group) {
+  const courses = lessons.filter(lesson => lesson.group === group);
   return `<section class="course-group ${group.id}" id="${group.id}">
     <div class="group-heading">
       <span class="group-icon">${icon(group.icon)}</span>
       <div><h3 tabindex="-1">${group.title}</h3><p>${group.description}</p></div>
-      <span class="group-count">${group.lessons.length} 堂</span>
+      <span class="group-count">完成 ${courses.filter(complete).length} / ${courses.length} 堂</span>
     </div>
     <ol class="course-list" start="${lessons.findIndex(lesson => lesson.id === group.lessons[0]?.id) + 1}">
-      ${group.lessons.map(course => {
-        const index = lessons.findIndex(lesson => lesson.id === course.id);
-        const started = record(lessons[index]).done.length > 0;
+      ${courses.map(course => {
+        const index = lessons.indexOf(course);
+        const started = record(course).done.length > 0;
         return `<li><a class="course-row" href="${lessonLink(course)}">
           <span class="course-number">${numbered(index + 1)}</span>
-          <span class="course-label"><strong>${escape(course.title)}</strong><small>${escape(course.summary)}</small></span>
+          <span class="course-label"><strong>${rich(course.title)}</strong><small>${rich(course.summary)}</small></span>
           ${ko(course.preview, "course-preview")}
-          <span class="course-action">${complete(lessons[index]) ? '<span class="sr-only">已完成</span>' + icon("check") : (started ? '<span class="sr-only">學習中</span>' : "") + icon("chevron")}</span>
+          <span class="course-action">${complete(course) ? '<span class="sr-only">已完成</span>' + icon("check") : (started ? '<span class="sr-only">學習中</span>' : "") + icon("chevron")}</span>
         </a></li>`;
       }).join("")}
     </ol>
@@ -112,18 +120,19 @@ function courseGroup(group) {
 }
 
 function home() {
-  const firstReading = lessons.find(lesson => lesson.group.id === "reading" && !complete(lesson));
-  const readingEntry = firstReading ? lessonLink(firstReading) : "#reading";
+  const started = lessons.some(lesson => record(lesson).done.length > 0);
+  const next = lessons.find(lesson => !complete(lesson));
+  const readingEntry = next ? lessonLink(next) : "#courses";
   return `<section class="hero">
     <div class="hero-copy">
       <p class="eyebrow"><span></span> 給零基礎的韓語自學課</p>
       <h1 tabindex="-1">從讀懂韓文，<br><em>到開口說韓語</em></h1>
       <p class="hero-description">把字母拼成音節，聽見每個字的聲音。<br class="desktop-break">接著練習打招呼、問位置和點餐。</p>
       <div class="hero-actions">
-        <a class="button primary" href="${readingEntry}">開始拼讀 ${icon("arrow")}</a>
+        <a class="button primary" href="${readingEntry}">${!next ? "複習課程" : started ? "繼續學習" : "開始拼讀"} ${icon("arrow")}</a>
         <a class="button secondary" href="#conversation">${icon("chat")} 練習生活會話</a>
       </div>
-      <p class="prerequisite">${icon("bulb")} 建議先學會拼讀音節和辨認基本收音，再練會話。</p>
+      <p class="prerequisite">${icon("bulb")} <span>${started && next ? `建議接續第 ${numbered(lessons.indexOf(next) + 1)} 課「${rich(next.title)}」。` : "會話建議先會拼讀音節和辨認基本收音。"}</span></p>
     </div>
     <figure class="hero-figure">
       <div class="glyph-equation">
@@ -138,7 +147,7 @@ function home() {
   </section>
   <section class="curriculum" id="courses">
     <div class="curriculum-heading">
-      <div><h2 tabindex="-1">課程地圖</h2><p>從拼出第一個字，到說出第一句話。</p></div>
+      <div><h2 tabindex="-1">課程地圖</h2><p>依序學拼讀、收音與音變，再把單字用進會話。</p></div>
       <div class="home-progress"><label for="course-progress">已完成 <strong>${completedCount()} / ${lessons.length}</strong> 堂</label>
         <progress id="course-progress" value="${completedCount()}" max="${lessons.length}"></progress>
       </div>
@@ -150,12 +159,24 @@ function home() {
 const partLabels = ["子音", "母音", "收音"];
 const partStyles = ["initial", "vowel", "final"];
 
-function partBlock(parts, blank = false) {
-  const orientation = letters[parts[1]].horizontal ? "stacked" : "side-by-side";
-  const positions = [orientation === "stacked" ? "上" : "左", orientation === "stacked" ? "下" : "右", "底部"];
+function partBlock(parts, shown = parts) {
+  const vowel = shown[1] || parts[1];
+  const orientation = vowelLayout(vowel);
+  const hasFinal = Boolean(parts[2]);
+  if (orientation === "mixed") {
+    const [bottom, right] = shown[1] ? mixedVowels[vowel] : ["□", "□"];
+    return `<div class="part-grid mixed${hasFinal ? " with-final" : ""}">
+      <div class="part initial">${ko(shown[0] || "□", "part-glyph")}<span class="part-position">左上 · 子音</span></div>
+      <span class="sr-only">母音 ${ko(shown[1] || "□")}，在下方與右側。</span>
+      <div class="part vowel vowel-bottom" aria-hidden="true">${ko(bottom, "part-glyph")}<span class="part-position">下 · 母音</span></div>
+      <div class="part vowel vowel-right" aria-hidden="true">${ko(right, "part-glyph")}<span class="part-position">右 · 母音</span></div>
+      ${hasFinal ? `<div class="part final">${ko(shown[2] || "□", "part-glyph")}<span class="part-position">底部 · 收音</span></div>` : ""}
+    </div>`;
+  }
+  const positions = orientation === "stacked" ? ["上", "下", "底部"] : ["左", "右", "底部"];
   return `<div class="part-grid ${orientation}${parts[2] ? " with-final" : ""}">
-    ${parts.map((part, index) => `<div class="part ${partStyles[index]}">
-      ${ko(blank ? "□" : part, "part-glyph")}<span class="part-position">${positions[index]} · ${partLabels[index]}</span>
+    ${parts.map((_, index) => `<div class="part ${partStyles[index]}">
+      ${ko(shown[index] || "□", "part-glyph")}<span class="part-position">${positions[index]} · ${partLabels[index]}</span>
     </div>`).join("")}
   </div>`;
 }
@@ -177,18 +198,18 @@ function shapeStep(lesson) {
       const letter = letters[character];
       const role = letter.role === "vowel" ? "母音" : "子音";
       return `<div class="letter-card ${letter.role}">
-        ${ko(character, "letter-glyph")}<div><span>${role}名稱</span> ${ko(letter.name)}<p>${rich(letter.hint)}</p></div>
+        ${ko(character, "letter-glyph")}<div><span>${role}名稱</span> ${ko(letter.name)}<p>${rich(lesson.letterHints?.[character] ?? letter.hint)}</p></div>
       </div>`;
     }).join("")}</div>` : ""}`;
 }
 
 function soundStep(lesson) {
   return `<h2 id="step-title" tabindex="-1">聽示範，再跟讀</h2>
-    <p class="step-lead">${rich(lesson.soundNote)}</p>
+    <p class="step-lead">${rich(lesson.soundNote ?? "點選播放，先聽一遍，再跟著念。")}</p>
     <div class="sound-list">${lesson.demos.map(demo => `<div class="sound-row">
-      ${ko(demo.text, "sample-glyph")}<p>${rich(demo.note)}</p>${playButton(demo.audio, demo.text)}
+      ${ko(demo.text, "sample-glyph")}<p>${demo.pronunciation ? `示範讀法 ${ko(demo.pronunciation)}<br>` : ""}${rich(demo.note)}</p>${playButton(demo.audio, demo.text)}
     </div>`).join("")}</div>
-    ${lesson.letters.length ? `<details class="disclosure"><summary>另外聽字母名稱</summary>
+    ${lesson.letters?.length ? `<details class="disclosure"><summary>另外聽字母名稱</summary>
       <div class="name-list">${lesson.letters.map(character => {
         const letter = letters[character];
         return `<div>${ko(character)} <span aria-hidden="true">→</span> ${ko(letter.name)} ${playButton(letter.audio, letter.name)}</div>`;
@@ -200,7 +221,7 @@ function buildStep({ build, examples }) {
   return `<h2 id="step-title" tabindex="-1">拆解與組字</h2>
     <p class="step-lead">用下方的字母，拼出 ${ko(build.target)}。再按一次已選的字母可以撤回。</p>
     <div class="build-target">
-      ${partBlock(build.parts, true)}
+      <div id="build-diagram">${partBlock(build.parts, [])}</div>
       <span class="equation-symbol" aria-hidden="true">→</span><span class="example-result" id="build-result" lang="ko">—</span>
       ${playButton(example.audio, build.target, "聽目標音節")}
     </div>
@@ -237,13 +258,15 @@ function listenStep({ listen }) {
     </form>`;
 }
 
-function readStep({ read }) {
-  return `<h2 id="step-title" tabindex="-1">試讀新音節</h2>
+function readStep({ read, group }) {
+  const vocabulary = group.id === "vocabulary";
+  const rules = group.id === "endings";
+  return `<h2 id="step-title" tabindex="-1">${vocabulary ? "放進一句話" : rules ? "試讀與核對" : "試讀新音節"}</h2>
     <p class="step-lead">${rich(read.prompt)}</p>
     <div class="read-sample">${ko(read.text, "new-glyph")}</div>
     <details class="disclosure" id="read-answer" data-question="${read.id}">
-      <summary>我試讀了，查看拆解</summary>
-      <p>${rich(read.explanation)}</p>${playButton(read.audio, read.text, "聽音節")}
+      <summary>${rules || vocabulary ? "我試讀了，核對示範" : "我試讀了，查看拆解"}</summary>
+      <p>${rich(read.explanation)}</p>${playButton(read.audio, read.text, rules || vocabulary ? "聽示範" : "聽音節")}
     </details>`;
 }
 
@@ -281,10 +304,14 @@ function conversationPattern({ pattern }) {
       <div><p class="dialogue-ko" lang="ko">${escape(example.text)}</p><p class="translation">${rich(example.translation)}</p></div>
       ${playButton(example.audio, example.text)}
     </div>`).join("")}</div>
-    <form class="pattern-form" id="pattern-form" data-question="${pattern.quiz.id}">
-      <fieldset><legend>${rich(pattern.quiz.prompt)}</legend>
-        <div class="pattern-choices">${pattern.quiz.choices.map((choice, index) => `<label class="choice">
-          <input type="radio" name="expression" value="${index}" required>${ko(choice)}
+    ${questionForm(pattern.quiz)}`;
+}
+
+function questionForm(quiz) {
+  return `<form class="pattern-form" id="pattern-form" data-question="${quiz.id}">
+      <fieldset><legend>${rich(quiz.prompt)}</legend>
+        <div class="pattern-choices">${quiz.choices.map((choice, index) => `<label class="choice">
+          <input type="radio" name="expression" value="${index}" required><span>${rich(choice)}</span>
         </label>`).join("")}</div>
       </fieldset>
       <div class="form-actions"><button type="submit" class="button primary">確認答案</button></div>
@@ -335,19 +362,46 @@ function conversationPractice({ practice, menu }) {
 }
 
 const conversationViews = [conversationAudio, conversationText, conversationPattern, conversationPractice];
+const lessonViews = {
+  reading: readingViews,
+  letters: [shapeStep, soundStep, buildStep, studyQuiz, readStep],
+  endings: [studyOverview, soundStep, studyQuiz, readStep],
+  vocabulary: [studyOverview, soundStep, studyQuiz, readStep],
+  conversation: conversationViews,
+};
+
+function studyOverview(lesson) {
+  const vocabulary = lesson.group.id === "vocabulary";
+  return `<h2 id="step-title" tabindex="-1">${vocabulary ? "認識本課單字" : "看拼寫和讀音"}</h2>
+    <p class="step-lead">${rich(lesson.note)}</p>
+    <ul class="study-examples">${lesson.examples.map(example => `<li class="pattern-example">
+      <div>
+        <p class="dialogue-ko" lang="ko">${escape(example.text)}</p>
+        ${example.pronunciation ? `<p class="pronunciation">示範讀法 ${ko(example.pronunciation)}</p>` : ""}
+        <p class="translation">${rich(example.note)}</p>
+      </div>
+      ${playButton(example.audio, example.text)}
+    </li>`).join("")}</ul>`;
+}
+
+function studyQuiz(lesson) {
+  const title = lesson.group.id === "vocabulary" ? "意思配對"
+    : lesson.group.id === "letters" ? "辨認新字" : "練習判斷";
+  return `<h2 id="step-title" tabindex="-1">${title}</h2>${questionForm(lesson.quiz)}`;
+}
 
 function lessonPage(lesson, step) {
   const index = lessons.indexOf(lesson);
   const done = record(lesson).done;
   const lastStep = step === lesson.group.steps.length - 1;
-  const renderStep = (lesson.group.id === "reading" ? readingViews : conversationViews)[step];
+  const renderStep = lessonViews[lesson.group.id][step];
   return `<div class="lesson-shell">
     <nav class="breadcrumbs" aria-label="目前位置">
       <a href="#home">首頁</a>${icon("chevron")}<a href="#${lesson.group.id}">${lesson.group.title}</a>
     </nav>
     <div class="lesson-intro">
       <p class="eyebrow"><span></span> 第 ${numbered(index + 1)} 課 · ${lesson.group.title}</p>
-      <h1 tabindex="-1">${escape(lesson.title)}</h1><p>${rich(lesson.goal)}</p>
+      <h1 tabindex="-1">${rich(lesson.title)}</h1><p>${rich(lesson.goal)}</p>
     </div>
     <div class="lesson-layout">
       <nav class="step-nav" aria-label="本課步驟">
@@ -378,14 +432,130 @@ function finishedPage(lesson) {
   return `<section class="finish-panel">
     <span class="finish-icon">${icon("check")}</span>
     <h1 tabindex="-1">完成本課</h1>
-    <p>你已完成「${escape(lesson.title)}」。</p>
+    <p>你已完成「${rich(lesson.title)}」。</p>
     <div class="form-actions">
-      ${next ? `<a class="button primary" href="${lessonLink(next)}">下一課：${escape(next.title)} ${icon("arrow")}</a>` : ""}
+      ${next ? `<a class="button primary" href="${lessonLink(next)}"><span>下一課 ${rich(next.title)}</span> ${icon("arrow")}</a>` : ""}
       <a class="button secondary" href="#courses">回課程地圖</a>
     </div>
     <a class="review-link" href="${lessonLink(lesson, 0)}">複習本課</a>
     ${storageAvailable ? "" : '<p class="storage-note">瀏覽器無法儲存本次進度。</p>'}
   </section>`;
+}
+
+function syllableSelect(id, label, values) {
+  return `<div><label for="${id}">${label}</label>
+    <select id="${id}" lang="ko">${values.map(value => value
+      ? `<option value="${value}">${value} · ${letters[value]?.name ?? doubleFinals[value]?.join(" ＋ ") ?? value}</option>`
+      : '<option value="" lang="zh-Hant">無收音</option>').join("")}
+    </select></div>`;
+}
+
+function syllableExplorer() {
+  return `<div class="lesson-shell explorer-shell">
+    <nav class="breadcrumbs" aria-label="目前位置"><a href="#home">首頁</a>${icon("chevron")}<a href="#reading">拼讀課程</a></nav>
+    <div class="lesson-intro">
+      <h1 tabindex="-1">音節查詢</h1>
+      <p>選 19 種初聲、21 種母音和 28 種收音選項（含無收音），可組成 11,172 個現代韓文音節。</p>
+    </div>
+    <div class="explorer-layout">
+      <section class="lesson-panel">
+        <h2>選字母，看看怎麼排</h2>
+        <fieldset class="syllable-fields">
+          <legend>按位置選擇字母</legend>
+          <div class="syllable-selects">
+            ${syllableSelect("explorer-initial", "初聲", initials)}
+            ${syllableSelect("explorer-vowel", "母音", vowels)}
+            ${syllableSelect("explorer-final", "收音", finals)}
+          </div>
+        </fieldset>
+        <div class="build-target explorer-result">
+          <div id="explorer-diagram"></div><span class="equation-symbol" aria-hidden="true">→</span>
+          <span id="explorer-syllable" class="example-result" lang="ko"></span>
+        </div>
+        <p class="sr-only" id="explorer-status" role="status"></p>
+        <div id="explorer-sample" class="listen-actions"></div>
+        <p class="audio-status" role="status" id="audio-status"></p>
+        <p class="explorer-note">有教材音檔的音節可播放示範。這裡也包含只用來觀察字形的組合。</p>
+      </section>
+      <section class="lesson-panel">
+        <h2>輸入音節，看字母位置</h2>
+        <form id="explorer-form">
+          <label for="explorer-input">輸入一個韓文音節</label>
+          <p id="explorer-hint" class="explorer-note">例如 ${ko("한")}、${ko("글")} 或 ${ko("괜")}。</p>
+          <textarea rows="1" required spellcheck="false" lang="ko" id="explorer-input" aria-describedby="explorer-hint explorer-feedback"></textarea>
+          <div class="form-actions"><button type="submit" class="button primary">拆解音節</button></div>
+          <p class="feedback" role="status" id="explorer-feedback"></p>
+        </form>
+      </section>
+    </div>
+    <details class="disclosure explorer-reference">
+      <summary>查看單收音的七種讀法</summary>
+      <p class="explorer-note">以下用單獨成詞的收尾形式分類。後面接助詞、語尾或另一個字時，讀法會受相鄰的音影響。</p>
+      <table class="final-table">
+        <caption class="sr-only">單收音拼寫和詞尾的代表音</caption>
+        <thead><tr><th scope="col">詞尾代表音</th><th scope="col">收音拼寫</th></tr></thead>
+        <tbody>${Object.entries(simpleFinalSounds).map(([sound, spelling]) =>
+          `<tr><th scope="row">${ko(sound)}</th><td>${ko([...spelling].join("、"))}</td></tr>`).join("")}</tbody>
+      </table>
+      <a class="review-link" href="#endings">到收音與音變課練習</a>
+    </details>
+  </div>`;
+}
+
+function bindExplorer() {
+  const selects = ["initial", "vowel", "final"].map(part => main.querySelector(`#explorer-${part}`));
+  const diagram = main.querySelector("#explorer-diagram");
+  const result = main.querySelector("#explorer-syllable");
+  const status = main.querySelector("#explorer-status");
+  const feedback = main.querySelector("#explorer-feedback");
+  const sampleSlot = main.querySelector("#explorer-sample");
+  const form = main.querySelector("#explorer-form");
+  const input = main.querySelector("#explorer-input");
+  const recordings = [
+    ...lessons.flatMap(lesson => [...(lesson.examples ?? []), ...(lesson.demos ?? []), ...(lesson.read ? [lesson.read] : [])]),
+    ...vowels.map(vowel => ({ text: letters[vowel].name, audio: letters[vowel].audio })),
+  ];
+
+  function update(announce) {
+    stopAudio();
+    main.querySelector("#audio-status").textContent = "";
+    const parts = selects.map(select => select.value);
+    const syllable = composeSyllable(parts);
+    result.textContent = syllable;
+    diagram.innerHTML = partBlock(parts[2] ? parts : parts.slice(0, 2));
+    const recording = recordings.find(example => example.text === syllable);
+    sampleSlot.innerHTML = recording ? playButton(recording.audio, syllable, "聽音節") : "";
+    if (announce) {
+      status.innerHTML = `組成 ${ko(syllable)}。初聲 ${ko(parts[0])}，母音 ${ko(parts[1])}，${parts[2] ? `收音 ${ko(parts[2])}` : "無收音"}。`;
+    }
+  }
+
+  selects.forEach(select => select.addEventListener("change", () => update(true)));
+  input.addEventListener("input", () => {
+    input.removeAttribute("aria-invalid");
+    feedback.textContent = "";
+  });
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const parsed = splitSyllable(input.value);
+    if (!parsed) {
+      input.setAttribute("aria-invalid", "true");
+      updateFeedback(feedback, "請輸入一個完整的現代韓文音節，例如 한。", "retry");
+      input.focus();
+      return;
+    }
+    input.removeAttribute("aria-invalid");
+    feedback.textContent = "";
+    selects.forEach((select, index) => { select.value = parsed.parts[index] ?? ""; });
+    update(true);
+    result.setAttribute("tabindex", "-1");
+    result.focus();
+  });
+  sampleSlot.addEventListener("click", event => {
+    const button = event.target.closest("button[data-audio]");
+    if (button) play(button);
+  });
+  update(false);
 }
 
 function updateFeedback(element, message, state) {
@@ -435,21 +605,11 @@ function play(button, fallback) {
   audioPlayer.play().catch(() => finish(true));
 }
 
-function composed(parts) {
-  // 現代韓文音節的 Unicode 編碼依初聲、母音和收音的順序組合。
-  const initial = letters[parts[0]].initialIndex;
-  const vowel = letters[parts[1]].jamoIndex;
-  const tail = letters[parts[2]]?.finalIndex ?? 0;
-  return String.fromCodePoint(0xac00 + (initial * 21 + vowel) * 28 + tail);
-}
-
 function bindBuild(lesson, verify) {
   const form = document.querySelector("#build-form");
   const selected = lesson.build.parts.map(() => "");
   const choices = [...form.querySelectorAll("[data-part]")];
-  const slots = [...document.querySelectorAll(".build-target .part-glyph")];
-  const diagram = document.querySelector(".build-target .part-grid");
-  const positions = [...diagram.querySelectorAll(".part-position")];
+  const diagram = document.querySelector("#build-diagram");
   const result = document.querySelector("#build-result");
   const selection = document.querySelector("#build-selection");
   const feedback = form.querySelector(".feedback");
@@ -458,13 +618,8 @@ function bindBuild(lesson, verify) {
   const update = () => {
     const ready = selected.every(Boolean);
     choices.forEach(choice => choice.setAttribute("aria-pressed", String(selected[Number(choice.dataset.part)] === choice.dataset.value)));
-    selected.forEach((part, index) => { slots[index].textContent = part || "□"; });
-    const stacked = Boolean(letters[selected[1] || lesson.build.parts[1]].horizontal);
-    diagram.classList.toggle("stacked", stacked);
-    diagram.classList.toggle("side-by-side", !stacked);
-    positions[0].textContent = stacked ? "上 · 子音" : "左 · 子音";
-    positions[1].textContent = stacked ? "下 · 母音" : "右 · 母音";
-    result.textContent = ready ? composed(selected) : "—";
+    diagram.innerHTML = partBlock(lesson.build.parts, selected);
+    result.textContent = ready ? composeSyllable(selected) : "—";
     selection.innerHTML = selected.map((part, index) => `${partLabels[index]} ${part ? ko(part) : "未選"}。`).join("") +
       (ready ? `組成 ${ko(result.textContent)}。` : "");
     feedback.textContent = "";
@@ -481,7 +636,7 @@ function bindBuild(lesson, verify) {
   form.addEventListener("submit", event => {
     event.preventDefault();
     const ready = selected.every(Boolean);
-    const correct = ready && composed(selected) === lesson.build.target;
+    const correct = ready && composeSyllable(selected) === lesson.build.target;
     verify(correct);
     updateFeedback(feedback, correct ? `答對了！${lesson.build.explanation}`
       : ready ? `你拼的是 ${result.textContent}。對照目標字，換一個字母再試。` : "請為每個位置選一個字母。", correct ? "success" : "retry");
@@ -517,7 +672,7 @@ function bindListen(lesson, verify) {
   };
 }
 
-function bindPattern({ pattern: { quiz } }, verify) {
+function bindPattern(quiz, verify) {
   const form = document.querySelector("#pattern-form");
   const feedback = form.querySelector(".feedback");
   form.addEventListener("change", () => { verify(false); feedback.textContent = ""; });
@@ -525,7 +680,7 @@ function bindPattern({ pattern: { quiz } }, verify) {
     event.preventDefault();
     const correct = new FormData(form).get("expression") === String(quiz.answer);
     verify(correct);
-    updateFeedback(feedback, correct ? `答對了！${quiz.explanation}` : "再看一次句型和情境提示。", correct ? "success" : "retry");
+    updateFeedback(feedback, correct ? `答對了！${quiz.explanation}` : "再看一次題目和本課例句。", correct ? "success" : "retry");
   });
 }
 
@@ -562,28 +717,25 @@ function bindPractice({ practice }, verify) {
 }
 
 function bindLesson(lesson, step) {
-  const reading = lesson.group.id === "reading";
   let verified = record(lesson).done.includes(step);
   const stepStatus = document.querySelector("#step-status");
   const verify = value => { verified = value; stepStatus.textContent = ""; };
+  const readAnswer = main.querySelector("#read-answer");
+  const transcript = main.querySelector("#dialogue-transcript");
+  const speaking = main.querySelector("#speaking-done");
   let fallback = null;
 
-  if (reading) {
-    if (step === 2) bindBuild(lesson, verify);
-    if (step === 3) fallback = bindListen(lesson, verify);
-    if (step === 4) {
-      document.querySelector("#read-answer").addEventListener("toggle", event => {
-        if (event.target.open) verify(true);
-      });
-    }
-  } else {
-    if (step === 0) fallback = () => {
-      document.querySelector("#dialogue-transcript").open = true;
+  if (main.querySelector("#build-form")) bindBuild(lesson, verify);
+  if (main.querySelector("#listen-form")) fallback = bindListen(lesson, verify);
+  if (main.querySelector("#pattern-form")) bindPattern(lesson.pattern?.quiz ?? lesson.quiz, verify);
+  if (speaking) bindPractice(lesson, verify);
+  if (readAnswer) readAnswer.addEventListener("toggle", () => {
+    if (readAnswer.open) verify(true);
+  });
+  if (transcript) fallback = () => {
+      transcript.open = true;
       return "音訊無法播放，已展開韓文對話原文。";
-    };
-    if (step === 2) bindPattern(lesson, verify);
-    if (step === 3) bindPractice(lesson, verify);
-  }
+  };
 
   document.querySelector(".lesson-panel").addEventListener("click", event => {
     const button = event.target.closest("button[data-audio]");
@@ -592,10 +744,10 @@ function bindLesson(lesson, step) {
   });
 
   document.querySelector("#advance").addEventListener("click", () => {
-    if (reading && step === 4 && document.querySelector("#read-answer").open) verify(true);
+    if (readAnswer?.open) verify(true);
     if (step >= 2 && !verified) {
-      if (reading && step === 4) stepStatus.textContent = "先試讀，再展開拆解核對。";
-      else if (!reading && step === 3) stepStatus.textContent = "先開口說一次，再按「我已開口練習」。";
+      if (readAnswer) stepStatus.textContent = "先試讀，再展開核對。";
+      else if (speaking) stepStatus.textContent = "先開口說一次，再按「我已開口練習」。";
       else stepStatus.textContent = "請先作答並確認答案。";
       return;
     }
@@ -613,13 +765,26 @@ function route({ initial = false } = {}) {
   const fragment = location.hash.slice(1);
   const [, id, requestedStep] = /^lesson\/([a-z0-9-]+)(?:\/([^/]+))?$/.exec(fragment) ?? [];
   const lesson = lessons.find(course => course.id === id);
-  const current = lesson?.group.id ?? (groups.some(group => group.id === fragment) ? fragment : "home");
-  document.title = lesson ? `${lesson.title}｜韓文小學堂` : "韓文小學堂｜從拼讀到生活會話";
+  const section = lesson?.group.id ?? fragment;
+  const current = ["reading", "letters", "endings"].includes(section) ? "reading"
+    : ["conversation", "syllables"].includes(section) ? section : "home";
+  document.title = lesson ? `${lesson.title}｜韓文小學堂`
+    : section === "syllables" ? "音節查詢｜韓文小學堂" : "韓文小學堂｜從拼讀到生活會話";
   document.querySelectorAll("[data-nav]").forEach(link => {
     if (link.dataset.nav === current) link.setAttribute("aria-current", lesson ? "true" : "page");
     else link.removeAttribute("aria-current");
   });
   document.querySelector("#header-progress").innerHTML = `${icon("chart")}<span>學習進度</span><strong>${completedCount()} / ${lessons.length}</strong>`;
+
+  if (fragment === "syllables") {
+    main.innerHTML = syllableExplorer();
+    bindExplorer();
+    if (!initial) {
+      main.querySelector("h1").focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+    return;
+  }
 
   if (!lesson) {
     main.innerHTML = home();

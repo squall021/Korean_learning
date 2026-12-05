@@ -1,13 +1,3 @@
-export const letters = {
-  "ㄱ": { role: "initial", name: "기역", audio: "giyeok", hint: "在音節開頭，舌後方碰一下上顎再放開，立刻接母音。", initialIndex: 0 },
-  "ㄴ": { role: "initial", name: "니은", audio: "nieun", hint: "在音節開頭，用舌尖碰上排牙齒後方，再接母音。", initialIndex: 2, finalIndex: 4 },
-  "ㅁ": { role: "initial", name: "미음", audio: "mieum", hint: "在收音位置，閉上雙唇收尾，讓聲音從鼻腔出來。", finalIndex: 16 },
-  "ㅏ": { role: "vowel", name: "아", audio: "a", hint: "張開嘴。放在子音右邊。", jamoIndex: 0 },
-  "ㅣ": { role: "vowel", name: "이", audio: "i", hint: "嘴角微微向兩邊拉。放在子音右邊。", jamoIndex: 20 },
-  "ㅗ": { role: "vowel", name: "오", audio: "o", hint: "嘴唇收圓、下巴微抬。放在子音下方。", jamoIndex: 8, horizontal: true },
-  "ㅜ": { role: "vowel", name: "우", audio: "u", hint: "嘴唇收圓、稍微向前，舌位比 ㅗ 高。放在子音下方。", jamoIndex: 13, horizontal: true },
-};
-
 export const readingSteps = ["看字形", "聽示範", "拆解與組字", "聽音選字", "試讀新音節"];
 
 export const readingLessons = [
@@ -95,6 +85,7 @@ export const readingLessons = [
       { text: "감", parts: ["ㄱ", "ㅏ", "ㅁ"], audio: "gam", note: "底部 · 收音 ㅁ" },
     ],
     letters: ["ㅁ"],
+    letterHints: { "ㅁ": "在收音位置，閉上雙唇收尾，讓聲音從鼻腔出來。" },
     soundNote: "從單獨的音節練起。가 唸完母音就停。간 收尾時，舌尖碰上排牙齒後方。감 收尾時，雙唇閉起來。收尾後直接停住。",
     demos: [
       { text: "가", audio: "ga", note: "母音結尾，嘴巴維持張開。" },
