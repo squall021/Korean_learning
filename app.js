@@ -240,17 +240,21 @@ function buildStep({ build, examples }) {
 }
 
 function listenStep({ listen }) {
-  return `<h2 id="step-title" tabindex="-1">聽音選字</h2>
-    <p class="step-lead" id="listen-prompt">先播放音訊，再選出你聽到的音節。</p>
+  return `<h2 id="step-title" tabindex="-1">聽音選字</h2>${listeningQuestion(listen)}`;
+}
+
+function listeningQuestion(listen) {
+  const transcript = listen.transcript ?? listen.answer;
+  return `<p class="step-lead" id="listen-prompt">${rich(listen.prompt ?? "先播放音訊，再選出你聽到的音節。")}</p>
     <div class="listen-actions">
       ${playButton(listen.audio, null, "播放題目音訊")}
-      <button type="button" class="button secondary" id="visual-mode" aria-pressed="false">用字形練習</button>
+      <button type="button" class="button secondary" id="visual-mode" aria-pressed="false">${escape(listen.alternateLabel ?? "用字形練習")}</button>
     </div>
-    <details class="disclosure" id="listen-transcript" hidden><summary>查看音訊原文</summary><p>${ko(listen.answer)}</p></details>
+    <details class="disclosure" id="listen-transcript" hidden><summary>查看音訊原文</summary><p>${ko(transcript)}</p></details>
     <form id="listen-form" data-question="${listen.id}">
-      <fieldset><legend>選一個音節</legend>
+      <fieldset><legend>${escape(listen.legend ?? "選一個音節")}</legend>
         <div class="choice-row radios">${listen.choices.map(choice => `<label class="choice">
-          <input type="radio" name="syllable" value="${choice}" required>${ko(choice)}
+          <input type="radio" name="answer" value="${escape(choice)}" required><span>${rich(choice)}</span>
         </label>`).join("")}</div>
       </fieldset>
       <div class="form-actions"><button type="submit" class="button primary">確認答案</button></div>
@@ -304,7 +308,7 @@ function conversationPattern({ pattern }) {
       <div><p class="dialogue-ko" lang="ko">${escape(example.text)}</p><p class="translation">${rich(example.translation)}</p></div>
       ${playButton(example.audio, example.text)}
     </div>`).join("")}</div>
-    ${questionForm(pattern.quiz)}`;
+    ${pattern.listen ? `<h3>聽音選時間</h3>${listeningQuestion(pattern.listen)}` : questionForm(pattern.quiz)}`;
 }
 
 function questionForm(quiz) {
@@ -336,13 +340,26 @@ function sample(option) {
     ${playButton(option.audio, option.text, "聽示範")}`;
 }
 
+function practiceChoices(practice) {
+  if (practice.slots) {
+    return `<fieldset id="practice-choices"><legend>組合你的邀約</legend>
+      <div class="select-grid">${practice.slots.map((slot, index) => `<div>
+        <label for="practice-slot-${index}">${escape(slot.label)}</label>
+        <select lang="ko" id="practice-slot-${index}" data-practice-slot>
+          ${slot.options.map(([value]) => `<option value="${escape(value)}">${escape(value)}</option>`).join("")}
+        </select></div>`).join("")}</div>
+    </fieldset>`;
+  }
+  return `<fieldset id="practice-choices"><legend>選一個詞</legend><div class="choice-row radios">${practice.options.map((option, index) => `<label class="choice">
+    <input type="radio" data-sample="${index}" name="replacement" ${index === 0 ? "checked" : ""}>${ko(option.label)}
+  </label>`).join("")}</div></fieldset>`;
+}
+
 function conversationPractice({ practice, menu }) {
   return `<h2 id="step-title" tabindex="-1">換詞開口</h2>
     <p class="step-lead">${rich(practice.prompt)}</p>
     ${menu ? menuCard(menu) : ""}
-    <fieldset><legend>選一個詞</legend><div class="choice-row radios">${practice.options.map((option, index) => `<label class="choice">
-      <input type="radio" data-sample="${index}" name="replacement" ${index === 0 ? "checked" : ""}>${ko(option.label)}
-    </label>`).join("")}</div></fieldset>
+    ${practiceChoices(practice)}
     <div class="practice-example">
       <div class="pattern-example" id="practice-example">${sample(practice.options[0])}</div>
       <p class="sr-only" role="status" id="practice-sample-status"></p>
@@ -462,7 +479,7 @@ function syllableExplorer() {
         <h2>選字母，看看怎麼排</h2>
         <fieldset class="syllable-fields">
           <legend>按位置選擇字母</legend>
-          <div class="syllable-selects">
+          <div class="select-grid">
             ${syllableSelect("explorer-initial", "初聲", initials)}
             ${syllableSelect("explorer-vowel", "母音", vowels)}
             ${syllableSelect("explorer-final", "收音", finals)}
@@ -643,7 +660,7 @@ function bindBuild(lesson, verify) {
   });
 }
 
-function bindListen(lesson, verify) {
+function bindListen(listen, verify) {
   const form = document.querySelector("#listen-form");
   const mode = document.querySelector("#visual-mode");
   const prompt = document.querySelector("#listen-prompt");
@@ -652,23 +669,24 @@ function bindListen(lesson, verify) {
 
   function setVisual(enabled) {
     mode.setAttribute("aria-pressed", String(enabled));
-    prompt.innerHTML = enabled ? rich(lesson.listen.visual) : "先播放音訊，再選出你聽到的音節。";
+    prompt.innerHTML = rich(enabled ? listen.visual : listen.prompt ?? "先播放音訊，再選出你聽到的音節。");
     transcript.hidden = !enabled;
-    if (!enabled) transcript.open = false;
+    if (!enabled || listen.alternateLabel) transcript.open = enabled;
   }
 
   mode.addEventListener("click", () => setVisual(mode.getAttribute("aria-pressed") !== "true"));
   form.addEventListener("change", () => { verify(false); feedback.textContent = ""; });
   form.addEventListener("submit", event => {
     event.preventDefault();
-    const correct = new FormData(form).get("syllable") === lesson.listen.answer;
+    const correct = new FormData(form).get("answer") === listen.answer;
     verify(correct);
-    updateFeedback(feedback, correct ? `答對了！${lesson.listen.explanation}` : "再試一次。注意題目提示，也可以重播音訊。", correct ? "success" : "retry");
+    updateFeedback(feedback, correct ? `答對了！${listen.explanation}` : "再試一次。注意題目提示，也可以重播音訊。", correct ? "success" : "retry");
     if (correct) transcript.hidden = false;
   });
   return () => {
     setVisual(true);
-    return "音訊無法播放，已改用字形練習。可展開查看原文。";
+    return listen.alternateLabel ? "音訊無法播放，已展開原文供閱讀練習。"
+      : "音訊無法播放，已改用字形練習。可展開查看原文。";
   };
 }
 
@@ -690,16 +708,20 @@ function bindPractice({ practice }, verify) {
   const form = document.querySelector("#writing-form");
   const feedback = form.querySelector(".feedback");
   const speakingResult = document.querySelector("#speaking-result");
+  const choices = document.querySelector("#practice-choices");
+  const slots = [...choices.querySelectorAll("[data-practice-slot]")];
 
-  main.querySelectorAll("[data-sample]").forEach(input => input.addEventListener("change", () => {
-    const option = practice.options[Number(input.dataset.sample)];
+  choices.addEventListener("change", event => {
+    const option = slots.length
+      ? practice.options.find(item => slots.every((slot, index) => item.values[index] === slot.value))
+      : practice.options[Number(event.target.dataset.sample)];
     if (activePlayback?.button.closest("#practice-example")) {
       stopAudio();
       document.querySelector("#audio-status").textContent = "";
     }
     example.innerHTML = sample(option);
-    status.innerHTML = ko(option.text);
-  }));
+    status.innerHTML = `${ko(option.text)} ${rich(option.translation)}`;
+  });
 
   document.querySelector("#speaking-done").addEventListener("click", () => {
     verify(true);
@@ -726,7 +748,7 @@ function bindLesson(lesson, step) {
   let fallback = null;
 
   if (main.querySelector("#build-form")) bindBuild(lesson, verify);
-  if (main.querySelector("#listen-form")) fallback = bindListen(lesson, verify);
+  if (main.querySelector("#listen-form")) fallback = bindListen(lesson.listen ?? lesson.pattern.listen, verify);
   if (main.querySelector("#pattern-form")) bindPattern(lesson.pattern?.quiz ?? lesson.quiz, verify);
   if (speaking) bindPractice(lesson, verify);
   if (readAnswer) readAnswer.addEventListener("toggle", () => {

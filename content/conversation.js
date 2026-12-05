@@ -1,3 +1,5 @@
+import { dailyConversationLessons } from "./daily-conversation.js";
+
 export const conversationSteps = ["聽短對話", "對照原文與翻譯", "練習句型", "換詞開口"];
 
 export const conversationLessons = [
@@ -128,4 +130,5 @@ export const conversationLessons = [
       },
     },
   },
+  ...dailyConversationLessons,
 ];

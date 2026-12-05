@@ -534,9 +534,9 @@ legend { color: var(--subtle); font-weight: 700; padding: 0; margin-block-end: 0
 .explorer-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; gap: 1rem; }
 .explorer-layout h2 { margin-block-end: 0.75rem; }
 .syllable-fields { margin-block-end: 0.85rem; }
-.syllable-selects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.52rem; }
-.syllable-selects label, #explorer-form label { display: block; font-weight: 700; margin-block-end: 0.22rem; }
-.syllable-selects select {
+.select-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.52rem; }
+.select-grid label, #explorer-form label { display: block; font-weight: 700; margin-block-end: 0.22rem; }
+.select-grid select {
   inline-size: 100%;
   min-block-size: 2.75rem;
   padding: 0.32rem;
@@ -561,7 +561,7 @@ legend { color: var(--subtle); font-weight: 700; padding: 0; margin-block-end: 0
 @container (max-width: 23rem) {
   .build-target { display: grid; grid-template-columns: auto auto auto; justify-content: center; }
   .build-target .play-button { grid-column: 1 / -1; justify-self: center; }
-  .syllable-selects { grid-template-columns: minmax(0, 1fr); }
+  .select-grid { grid-template-columns: minmax(0, 1fr); }
   .dialogue-line, .pattern-example { grid-template-columns: minmax(0, 1fr); }
   .dialogue-line .play-button, .pattern-example .play-button { justify-self: start; }
   .menu-card li { grid-template-columns: repeat(2, minmax(0, 1fr)); }

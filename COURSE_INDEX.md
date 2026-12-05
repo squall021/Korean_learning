@@ -2,7 +2,7 @@
 
 ## 已實作課程
 
-網站載入 26 堂課。初學者可照課程地圖依序完成。各課仍可直接進入複習。原有課程 ID 和已儲存的步驟會繼續使用。
+網站載入 32 堂課。初學者可照課程地圖依序完成。各課仍可直接進入複習。原有課程 ID 和已儲存的步驟會繼續使用。
 
 | 順序 | 課程 ID | 分類 | 標題 | 學習目標 | 建議先備 | 來源檔 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -32,12 +32,19 @@
 | 24 | `conversation-greetings` | 生活會話 | 打招呼與介紹自己 | 初次見面時，能用禮貌的方式打招呼、介紹自己的名字。 | 第 23 課 | [conversation.js](content/conversation.js) |
 | 25 | `conversation-location` | 生活會話 | 詢問物品和位置 | 能禮貌地詢問眼前的物品，並用簡單的方位回答位置。 | 第 24 課 | [conversation.js](content/conversation.js) |
 | 26 | `conversation-ordering` | 生活會話 | 問價格與點餐 | 能用禮貌的方式詢問餐點價格，再用 주세요 點餐。 | 第 25 課 | [conversation.js](content/conversation.js) |
+| 27 | `conversation-daily-actions` | 生活會話 | 現在在做什麼？ | 用 해요체 問答現在在做的事，練習常用動詞的 아요／어요／해요。 | 第 23、24 課 | [daily-conversation.js](content/daily-conversation.js) |
+| 28 | `conversation-clock` | 生活會話 | 現在幾點？ | 詢問時間、聽音選時間，並練習用固有韓語數詞報小時、漢字數詞報分鐘。 | 第 26、27 課 | [daily-conversation.js](content/daily-conversation.js) |
+| 29 | `conversation-appointment` | 生活會話 | 約時間和地點 | 各選星期、時刻和地點，組成一句可以說出口的見面邀約。 | 第 25、28 課 | [daily-conversation.js](content/daily-conversation.js) |
+| 30 | `conversation-order-counting` | 生活會話 | 點餐加練：一杯、兩個、一份 | 搭配合適的數詞和量詞，用 주세요 說出要的數量。 | 第 26、28 課 | [daily-conversation.js](content/daily-conversation.js) |
+| 31 | `conversation-directions` | 生活會話 | 問路與找車站 | 禮貌地問地鐵站在哪裡，並辨認直走、左轉及右轉的指示。 | 第 25、27 課 | [daily-conversation.js](content/daily-conversation.js) |
+| 32 | `conversation-yesterday` | 生活會話 | 昨天做了什麼？ | 把熟悉的日常動詞改為過去式，問並說出昨天做過的一件事。 | 第 27、29 課 | [daily-conversation.js](content/daily-conversation.js) |
 
 ## 教材涵蓋
 
 - 第 1 至 12 課涵蓋 19 種初聲和 21 種母音，依基本字形、送氣音、緊音及複合母音逐步練習。
 - 第 3、13 至 16 課涵蓋 27 種收音拼寫，包括 16 種單收音和 11 種雙收音，並把單收音歸納為七個詞尾代表音。
 - 第 17 至 21 課帶入連音、鼻音化、流音化、送氣化、口蓋音化、緊音化與加音。讀法以所列例字為範圍，詞彙例外可查詞典。
+- 第 27 至 32 課把已學的字詞用在談動作、報時、約見面、數量點餐、問路與敘述昨天行程。第 28 課的聽辨提供韓文原文作為文字備援，第 29 課可分別換星期、時間與地點。
 - 音節查詢依 Unicode 規則組合或拆解 11,172 個現代韓文音節。完整範圍包含構形練習用的組合，各課提供選定例字的讀音示範。
 
 ## 參考與音訊來源
@@ -45,8 +52,10 @@
 - 現代韓文音節的 19 初聲、21 母音、28 收音索引及拆組演算法依 [Unicode 核心規格第 3.12 節](https://www.unicode.org/versions/Unicode16.0.0/core-spec/chapter-3/)。
 - 拼讀和收音對照韓國國立國語院的[韓文結構](https://www.korean.go.kr/hangeul/principle/001.html)及[標準發音法](https://www.korean.go.kr/kornorms/regltn/regltnView.do?regltn_code=0002)。
 - 會話的情境、例句和習題為本專案編寫，詞彙和句型參考[《世宗韓國語 1A》](https://nuri.iksi.or.kr/front/cms/contents/layout2/learningsejong/detail.do?csCmsMastrSeq=15203&menuSn=649)及[韓國語基礎詞典](https://krdict.korean.go.kr/)。
+- 延伸會話參考[世宗學堂初級教材的主題與句型](https://nuri.iksi.or.kr/front/cms/contents/layout2/learningkorean/detail.do?csCmsMastrSeq=15358&menuSn=664)。時刻及量詞的數詞讀法參考[韓國國立國語院的說明](https://www.korean.go.kr/nkview/nklife/2006_1/2006_0115.pdf#page=7)。
 - `ga.mp3`、`gan.mp3`、`gam.mp3` 為 HappyMidnight 錄製的 [가](https://commons.wikimedia.org/wiki/File:Ko-가.ogg)、[간](https://commons.wikimedia.org/wiki/File:Ko-간.ogg)、[감](https://commons.wikimedia.org/wiki/File:Ko-감.ogg)，從 Ogg 轉為 MP3，採 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。第 1、2 課的聽辨用同一個 가 音檔，分別練子母音辨認及母音位置。第 3 課的聽辨用 간。
 - 其他音訊以 [Supertonic-3](https://huggingface.co/supertone-oss-archive/supertonic-3) 合成，韓語使用 F1 和 M1 聲線。完整對話由各句音檔依原文順序接成。
+- 第 28 課的聽辨題使用 F1 合成語音，音檔的韓文原文為「세 시 십 분이에요.」，對應答案是「3 點 10 分」。
 
 ## 維護方式
 
