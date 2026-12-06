@@ -80,6 +80,9 @@ export const guideRoutes = [
     next: [
       ["說完名字後，練習詢問東西是什麼、放在哪裡。", ["conversation-location"]],
       ["再練問價格和點餐，把想要的品項換進句子。", ["conversation-ordering"]],
+      ["想練出遊時的對話，可以接著練外帶、地鐵轉乘或飯店入住。", ["conversation-takeout", "conversation-subway-transfer", "conversation-hotel-checkin"]],
+      ["想練向店員提出請求，可以選電話訂位、買車票或找遺失物。", ["conversation-restaurant-reservation", "conversation-train-tickets", "conversation-lost-item"]],
+      ["想練和同學溝通，可以選借用物品、請人幫忙或說明遲到原因。", ["conversation-borrow-and-permission", "conversation-ask-for-help", "conversation-late-apology"]],
     ],
     review: [
       ["看不懂人物或物品的字？先到單字課聽音、跟讀。", "words-people-objects"],

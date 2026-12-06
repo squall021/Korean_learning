@@ -1,5 +1,8 @@
 import { dailyConversationLessons } from "./daily-conversation.js";
 import { practicalConversationLessons } from "./practical-conversation.js";
+import { travelConversationLessons } from "./travel-conversation.js";
+import { serviceConversationLessons } from "./service-conversation.js";
+import { everydayConversationLessons } from "./everyday-conversation.js";
 
 export const conversationSteps = ["聽短對話", "對照原文與翻譯", "練習句型", "換詞開口"];
 
@@ -133,4 +136,7 @@ export const conversationLessons = [
   },
   ...dailyConversationLessons,
   ...practicalConversationLessons,
+  ...travelConversationLessons,
+  ...serviceConversationLessons,
+  ...everydayConversationLessons,
 ];

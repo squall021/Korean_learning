@@ -2,7 +2,7 @@
 
 ## 已實作課程
 
-網站載入 38 堂課。初學者可照課程地圖依序完成。各課仍可直接進入複習。原有課程 ID 和已儲存的步驟會繼續使用。
+網站載入 56 堂課，其中 33 堂是生活會話。初學者可照課程地圖依序完成。各課仍可直接進入複習。原有課程 ID 和已儲存的步驟會繼續使用。
 
 [使用指南](https://squall021.github.io/Korean_learning/#guide)的主要起點是第 1、4、13 或 24 課。也可依單字、音變、點餐或問路等需求，從指南直接進入相關課程。
 
@@ -46,6 +46,24 @@
 | 36 | `conversation-clarification` | 生活會話 | 沒聽清楚，請再說一次 | 請對方重說或說慢一點，再把關鍵資訊說一遍確認。 | 第 26、28 課 | [practical-conversation.js](content/practical-conversation.js) |
 | 37 | `conversation-transit` | 生活會話 | 怎麼搭車去目的地？ | 用 까지 問怎麼到目的地，理解地鐵、公車和計程車的搭乘建議。 | 第 25、31 課 | [practical-conversation.js](content/practical-conversation.js) |
 | 38 | `conversation-shopping` | 生活會話 | 購物時問尺寸和顏色 | 用 있어요? 詢問店員是否有需要的尺寸或顏色。 | 第 25、26 課 | [practical-conversation.js](content/practical-conversation.js) |
+| 39 | `conversation-takeout` | 生活會話 | 內用還是外帶？ | 聽懂店員詢問內用或外帶，並用 포장해 주세요 請對方打包。 | 第 26、30 課 | [travel-conversation.js](content/travel-conversation.js) |
+| 40 | `conversation-payment` | 生活會話 | 可以刷卡嗎？ | 用 (으)로 和 -(으)ㄹ 수 있어요? 詢問付款方式，並練習索取收據。 | 第 26、38 課 | [travel-conversation.js](content/travel-conversation.js) |
+| 41 | `conversation-opening-hours` | 生活會話 | 這家店開到幾點？ | 詢問營業時間，從 부터 和 까지 分辨開始及結束時間。 | 第 28、37 課 | [travel-conversation.js](content/travel-conversation.js) |
+| 42 | `conversation-subway-transfer` | 生活會話 | 地鐵要在哪一站轉乘？ | 用 에서 問在哪裡轉乘或下車，聽辨站名及動作。 | 第 31、37 課 | [travel-conversation.js](content/travel-conversation.js) |
+| 43 | `conversation-hotel-checkin` | 生活會話 | 飯店入住與確認訂房姓名 | 用名字加 (으)로 예약했어요 報訂房姓名。 | 第 24、32、40 課 | [travel-conversation.js](content/travel-conversation.js) |
+| 44 | `conversation-food-ingredients` | 生活會話 | 確認餐點成分與表達過敏 | 說明對特定食材過敏，再用 들어 있어요? 詢問餐點是否含有該食材。 | 第 26、38、39 課 | [travel-conversation.js](content/travel-conversation.js) |
+| 45 | `conversation-restaurant-reservation` | 生活會話 | 打電話訂餐廳座位 | 用時間加 에、人數加 명 說出訂位需求，聽懂店員的確認。 | 第 28、40、43 課 | [service-conversation.js](content/service-conversation.js) |
+| 46 | `conversation-reservation-change` | 生活會話 | 可以更改訂位時間嗎？ | 用 (으)로 바꿀 수 있어요? 詢問是否能改到新時段。 | 第 40、45 課 | [service-conversation.js](content/service-conversation.js) |
+| 47 | `conversation-clothing-exchange` | 生活會話 | 這件衣服可以換貨嗎？ | 用 교환할 수 있을까요? 詢問可否更換尺寸或顏色。 | 第 38、40、46 課 | [service-conversation.js](content/service-conversation.js) |
+| 48 | `conversation-train-tickets` | 生活會話 | 買車票與確認有沒有座位 | 說出票種與張數，分辨售票員說的售罄班次和有座位班次。 | 第 28、30、42 課 | [service-conversation.js](content/service-conversation.js) |
+| 49 | `conversation-hotel-room-problem` | 生活會話 | 向櫃檯反映房間問題 | 用 안 돼요 或 안 나와요 說明設備問題，請櫃檯查看。 | 第 40、43 課 | [service-conversation.js](content/service-conversation.js) |
+| 50 | `conversation-lost-item` | 生活會話 | 東西忘在店裡了 | 用 두고 왔어요 說出物品和可能遺留的位置。 | 第 25、32、38 課 | [service-conversation.js](content/service-conversation.js) |
+| 51 | `conversation-phone-message` | 生活會話 | 打電話找人與留言 | 用 계세요? 問對方在不在，並請接電話的人轉告來電。 | 第 24、36、45 課 | [everyday-conversation.js](content/everyday-conversation.js) |
+| 52 | `conversation-borrow-and-permission` | 生活會話 | 可以借我用一下嗎？ | 用 -아도／어도 돼요? 問能否借用物品。 | 第 22、26、40 課 | [everyday-conversation.js](content/everyday-conversation.js) |
+| 53 | `conversation-ask-for-help` | 生活會話 | 可以幫我一下嗎？ | 用 -아／어 줄 수 있어요? 請同學幫忙。 | 第 27、36、52 課 | [everyday-conversation.js](content/everyday-conversation.js) |
+| 54 | `conversation-travel-duration` | 生活會話 | 到那裡要多久？ | 用 얼마나 걸려요? 問路程要多久，聽辨交通方式和所需分鐘數。 | 第 28、37、42 課 | [everyday-conversation.js](content/everyday-conversation.js) |
+| 55 | `conversation-late-apology` | 生活會話 | 遲到了，怎麼說明原因？ | 為遲到道歉，再用 -아서／어서 說明原因。 | 第 29、32、54 課 | [everyday-conversation.js](content/everyday-conversation.js) |
+| 56 | `conversation-daily-obligations` | 生活會話 | 今天得先做什麼？ | 用 -아야／어야 해요 說出必須做的事，再提議改時間。 | 第 29、34、35 課 | [everyday-conversation.js](content/everyday-conversation.js) |
 
 ## 書寫選練
 
@@ -61,6 +79,9 @@
 - 第 27 至 32 課把已學的字詞用在談動作、報時、約見面、數量點餐、問路與敘述昨天行程。第 28 課的聽辨提供韓文原文作為文字備援，第 29 課可分別換星期、時間與地點。
 - 第 33 至 35 課從談計畫和意願接到邀約。第 35 課有回覆聽辨和韓文原文備援，也能選星期、時間與地點，組成八種見面安排。
 - 第 36 至 38 課用電話確認時間、詢問搭車方式及服飾店購物練習實際應對。
+- 第 39 至 44 課延伸到餐飲、商店、交通與住宿。第 42 課用新的站名與動作組合考聽辨，並提供韓文原文作為文字備援。
+- 第 45 至 50 課練習向店員或櫃檯提出請求。第 45、46 課連著練訂位和改時間。第 48 課從兩個時段找出有座位的班次，可切換文字練習。
+- 第 51 至 56 課進入同學之間的日常會話。第 52、53 課分別練自己能否借用、能否請對方幫忙。第 54 課聽辨交通方式和分鐘數，第 55、56 課練道歉、說明原因及安排時間。
 - 音節查詢依 Unicode 規則組合或拆解 11,172 個現代韓文音節。完整範圍包含構形練習用的組合，各課提供選定例字的讀音示範。
 
 ## 參考與音訊來源
@@ -72,10 +93,16 @@
 - 會話的情境、例句和習題為本專案編寫，詞彙和句型參考[《世宗韓國語 1A》](https://nuri.iksi.or.kr/front/cms/contents/layout2/learningsejong/detail.do?csCmsMastrSeq=15203&menuSn=649)及[韓國語基礎詞典](https://krdict.korean.go.kr/)。
 - 延伸會話參考[世宗學堂初級教材的主題與句型](https://nuri.iksi.or.kr/front/cms/contents/layout2/learningkorean/detail.do?csCmsMastrSeq=15358&menuSn=664)。時刻及量詞的數詞讀法參考[韓國國立國語院的說明](https://www.korean.go.kr/nkview/nklife/2006_1/2006_0115.pdf#page=7)。
 - 第 33 至 38 課的主題與句型參考[《世宗韓國語 1B》](https://nuri.iksi.or.kr/front/cms/contents/layout2/learningsejong/detail.do?csCmsMastrSeq=15205&menuSn=649)及[世宗學堂韓語基本教育課程](https://klp.korean.go.kr/kcenter/attach/download.do?attachSeq=63155#page=28)。
+- 第 39 至 44 課的情境參考[世宗學堂《旅遊韓語》](https://nuri.iksi.or.kr/front/cms/contents/layout2/learningtextbooks/detail.do?csCmsMastrSeq=4759&menuSn=645)。詞義與拼寫參考韓國國立國語院的[韓國語基礎詞典](https://krdict.korean.go.kr/)及[韓文正寫法](https://www.korean.go.kr/kornorms/m/m_regltn.do)。
+- 第 45 至 50 課沿用《旅遊韓語》的情境方向，對話與練習由本專案編寫。用詞參考韓國語基礎詞典的[교환하다](https://krdict.korean.go.kr/kor/dicSearch/SearchView?ParaWordNo=24078)、[왕복](https://krdict.korean.go.kr/kor/dicSearch/SearchView?ParaWordNo=68281)和[두다](https://krdict.korean.go.kr/kor/dicSearch/SearchView?ParaWordNo=67470)。
+- 第 51 至 56 課對話與練習由本專案編寫。用詞與詞尾參考韓國語基礎詞典的[빌리다](https://krdict.korean.go.kr/kor/dicSearch/SearchView?ParaWordNo=17824)、[걸리다](https://krdict.korean.go.kr/kor/dicSearch/SearchView?ParaWordNo=86940)、[되다](https://krdict.korean.go.kr/kor/dicSearch/SearchView?ParaWordNo=89858)和[-어서](https://krdict.korean.go.kr/kor/dicSearch/SearchView?ParaWordNo=80215)。
 - `ga.mp3`、`gan.mp3`、`gam.mp3` 為 HappyMidnight 錄製的 [가](https://commons.wikimedia.org/wiki/File:Ko-가.ogg)、[간](https://commons.wikimedia.org/wiki/File:Ko-간.ogg)、[감](https://commons.wikimedia.org/wiki/File:Ko-감.ogg)，從 Ogg 轉為 MP3，採 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。第 1、2 課的聽辨用同一個 가 音檔，分別練子母音辨認及母音位置。第 3 課的聽辨用 간。
 - 其他音訊以 [Supertonic-3](https://huggingface.co/supertone-oss-archive/supertonic-3) 合成，韓語使用 F1 和 M1 聲線。完整對話由各句音檔依原文順序接成。
 - 第 28 課的聽辨題使用 F1 合成語音，音檔的韓文原文為「세 시 십 분이에요.」，對應答案是「3 點 10 分」。
 - 第 35 課的聽辨題使用 F1 合成語音，音檔的韓文原文為「미안해요. 그날은 시간이 없어요.」，對應答案是「那天沒空」。
+- 第 42 課的聽辨題使用 M1 合成語音，音檔的韓文原文為「서울역에서 갈아타세요.」，對應答案是「在首爾站轉乘」。
+- 第 48 課的聽辨題使用 M1 合成語音，音檔的韓文原文為「오전 열 시 기차는 매진이에요. 오전 열한 시 기차는 자리가 있어요.」，對應答案是「上午十一點」。
+- 第 54 課的聽辨題使用 M1 合成語音，音檔的韓文原文為「버스로 십오 분 걸려요.」，對應答案是「搭公車十五分鐘」。
 
 ## 維護方式
 
