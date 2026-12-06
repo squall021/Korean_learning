@@ -2,6 +2,7 @@ import { readingLessons, readingSteps } from "./content/hangul.js";
 import { letterLessons, letterSteps, ruleLessons, ruleSteps } from "./content/hangul-path.js";
 import { vocabularyLessons, vocabularySteps } from "./content/vocabulary.js";
 import { conversationLessons, conversationSteps } from "./content/conversation.js";
+import { guideRoutes } from "./content/guide.js";
 import { initials, vowels, finals, letters, mixedVowels, doubleFinals, simpleFinalSounds,
   vowelLayout, composeSyllable, splitSyllable } from "./content/letters.js";
 
@@ -14,6 +15,7 @@ const groups = [
   { id: "conversation", title: "生活會話", description: "在日常情境裡開口說", steps: conversationSteps, icon: "chat", lessons: conversationLessons },
 ];
 const lessons = groups.flatMap(group => group.lessons.map(lesson => ({ ...lesson, group })));
+const lessonsById = new Map(lessons.map(lesson => [lesson.id, lesson]));
 const main = document.querySelector("main");
 const icons = {
   arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
@@ -80,7 +82,7 @@ function save(lesson, step, done = record(lesson).done) {
   const latest = loadProgress();
   const latestDone = latest[lesson.id]?.done;
   const merged = Array.isArray(latestDone) ? [...new Set([...done, ...latestDone])] : done;
-  Object.assign(progress, latest, { [lesson.id]: { step, done: merged } });
+  Object.assign(progress, latest, { [lesson.id]: { step, done: merged, lastVisited: Date.now() } });
   try {
     localStorage.setItem(storageKey, JSON.stringify(progress));
   } catch {
@@ -94,6 +96,111 @@ function complete(lesson) {
 
 function completedCount() {
   return lessons.filter(complete).length;
+}
+
+function lastStudiedLesson() {
+  let recent;
+  let lastVisited = 0;
+  for (const [id, entry] of Object.entries(progress)) {
+    const lesson = lessonsById.get(id);
+    if (!lesson) continue;
+    const { step, done } = record(lesson);
+    if (entry?.step !== step && done.length === 0) continue;
+    const visited = Number.isFinite(entry.lastVisited) ? entry.lastVisited : 0;
+    if (visited >= lastVisited) {
+      recent = lesson;
+      lastVisited = visited;
+    }
+  }
+  return recent;
+}
+
+function courseName(lesson) {
+  return `第 ${lessons.indexOf(lesson) + 1} 課 ${lesson.title}`;
+}
+
+function guideLink(id) {
+  return `#guide/${id}`;
+}
+
+function guideLessonLink(id, step = 0) {
+  const lesson = lessonsById.get(id);
+  const label = courseName(lesson) + (step ? ` · ${lesson.group.steps[step]}` : "");
+  return `<a href="${lessonLink(lesson, step)}">${rich(label)}</a>`;
+}
+
+function startPoints() {
+  return `<section class="start-points" id="start">
+    <div class="curriculum-heading">
+      <div><h2 tabindex="-1">第一次來？選一個適合你的起點</h2><p>選一句最像你的描述，也可以直接挑課。</p></div>
+    </div>
+    <ul class="start-grid" role="list">${guideRoutes.map(route => `<li>
+      <a class="start-card" href="${guideLink(route.id)}" aria-labelledby="start-${route.id}-title"
+        aria-describedby="start-${route.id}-example start-${route.id}-entry">
+        <article>
+          <h3 id="start-${route.id}-title">${escape(route.title)}</h3>
+          <p id="start-${route.id}-example">${rich(route.example)}</p>
+          <div class="start-card-entry" id="start-${route.id}-entry">
+            <strong>${rich(courseName(lessonsById.get(route.start)))} ${icon("arrow")}</strong>
+            ${route.cardNote ? `<p>${rich(route.cardNote)}</p>` : ""}
+          </div>
+        </article>
+      </a>
+    </li>`).join("")}</ul>
+    <a class="guide-catalog" href="#courses">查看全部課程 ${icon("arrow")}</a>
+  </section>`;
+}
+
+function guidePage(route) {
+  const start = lessonsById.get(route.start);
+  return `<div class="guide-shell">
+    <nav class="breadcrumbs" aria-label="目前位置">
+      <a href="#home">首頁</a>${icon("chevron")}<span aria-current="page">使用指南</span>
+    </nav>
+    <header class="lesson-intro">
+      <h1 tabindex="-1">使用指南</h1>
+      <p>選最像你的路線。你可以隨時切換，也可以自由選課。</p>
+    </header>
+    <nav class="guide-nav" aria-label="切換學習路線">
+      <ul>${guideRoutes.map(option => `<li>
+        <a class="button secondary" href="${guideLink(option.id)}"${option === route ? ' aria-current="page"' : ""}>${escape(option.short)}</a>
+      </li>`).join("")}</ul>
+    </nav>
+    <div class="guide-grid">
+      <div class="guide-column">
+        <section class="guide-panel guide-start">
+          <p class="guide-route-name">${escape(route.title)}</p>
+          <h2>從這課開始</h2>
+          <p>${rich(route.intro)}</p>
+          <a class="button primary" href="${lessonLink(start, 0)}">開始${rich(courseName(start))} ${icon("arrow")}</a>
+          ${route.direct ? `<h3>${escape(route.directTitle)}</h3>
+            <ul class="guide-links" role="list">${route.direct.map(id => `<li>${guideLessonLink(id)}</li>`).join("")}</ul>` : ""}
+        </section>
+        <section class="guide-panel">
+          <h2>接下來怎麼學</h2>
+          <ol class="guide-list">${route.next.map(([description, ids]) => `<li>
+            <p>${rich(description)}</p>
+            <ul class="guide-links" role="list">${ids.map(id => `<li>${guideLessonLink(id)}</li>`).join("")}</ul>
+          </li>`).join("")}</ol>
+        </section>
+      </div>
+      <div class="guide-column">
+        <section class="guide-panel">
+          <h2>卡住時回哪一課</h2>
+          <ul class="guide-list">${route.review.map(([hint, id, step]) => `<li>
+            <p>${rich(hint)}</p>${guideLessonLink(id, step)}
+          </li>`).join("")}</ul>
+        </section>
+        <section class="guide-panel">
+          <h2>今天先練 10 分鐘</h2>
+          <ol class="guide-minutes" role="list">${route.minutes.map((instruction, index) => `<li>
+            <strong>${[3, 4, 3][index]} 分鐘</strong><span>${rich(instruction)}</span>
+          </li>`).join("")}</ol>
+        </section>
+      </div>
+    </div>
+    <a class="guide-catalog" href="#courses">查看全部課程 ${icon("arrow")}</a>
+  </div>`;
 }
 
 function courseGroup(group) {
@@ -120,19 +227,29 @@ function courseGroup(group) {
 }
 
 function home() {
-  const started = lessons.some(lesson => record(lesson).done.length > 0);
-  const next = lessons.find(lesson => !complete(lesson));
-  const readingEntry = next ? lessonLink(next) : "#courses";
+  const recent = lastStudiedLesson();
+  const step = recent ? record(recent).step : 0;
   return `<section class="hero">
     <div class="hero-copy">
       <p class="eyebrow"><span></span> 給零基礎的韓語自學課</p>
       <h1 tabindex="-1">從讀懂韓文，<br><em>到開口說韓語</em></h1>
       <p class="hero-description">把字母拼成音節，聽見每個字的聲音。<br class="desktop-break">接著練習打招呼、問位置和點餐。</p>
-      <div class="hero-actions">
-        <a class="button primary" href="${readingEntry}">${!next ? "複習課程" : started ? "繼續學習" : "開始拼讀"} ${icon("arrow")}</a>
-        <a class="button secondary" href="#conversation">${icon("chat")} 練習生活會話</a>
+      ${recent ? `<p class="resume-summary">
+        <strong>上次學到 · ${rich(courseName(recent))}</strong>
+        <span>步驟 ${step + 1} / ${recent.group.steps.length} · ${rich(recent.group.steps[step])}</span>
+      </p>` : ""}
+      <div class="hero-actions">${recent ? `
+        <a class="button primary" href="${lessonLink(recent, step)}">繼續學習 ${icon("arrow")}</a>
+        <a class="button secondary" href="#guide">查看使用指南</a>
+      ` : `
+        <a class="button primary" href="#start">選我的起點 ${icon("arrow")}</a>
+        <a class="button secondary" href="#courses">查看全部課程</a>
+      `}</div>
+      ${recent ? "" : `<div class="hero-quick-links">
+        <a href="${lessonLink(lessonsById.get("hangul-basics"))}">開始拼讀</a>
+        <a href="#conversation">練習生活會話</a>
       </div>
-      <p class="prerequisite">${icon("bulb")} <span>${started && next ? `建議接續第 ${numbered(lessons.indexOf(next) + 1)} 課「${rich(next.title)}」。` : "會話建議先會拼讀音節和辨認基本收音。"}</span></p>
+      <p class="prerequisite">${icon("bulb")} <span>會話建議先會拼讀音節和辨認基本收音。</span></p>`}
     </div>
     <figure class="hero-figure">
       <div class="glyph-equation">
@@ -145,6 +262,7 @@ function home() {
       <figcaption><span></span> 子音和母音，拼成同一格字 <span></span></figcaption>
     </figure>
   </section>
+  ${startPoints()}
   <section class="curriculum" id="courses">
     <div class="curriculum-heading">
       <div><h2 tabindex="-1">課程地圖</h2><p>依序學拼讀、收音與音變，再把單字用進會話。</p></div>
@@ -784,19 +902,36 @@ function bindLesson(lesson, step) {
 
 function route({ initial = false } = {}) {
   stopAudio();
+  if (storageAvailable) Object.assign(progress, loadProgress());
   const fragment = location.hash.slice(1);
   const [, id, requestedStep] = /^lesson\/([a-z0-9-]+)(?:\/([^/]+))?$/.exec(fragment) ?? [];
-  const lesson = lessons.find(course => course.id === id);
-  const section = lesson?.group.id ?? fragment;
+  const lesson = lessonsById.get(id);
+  const guideMatch = /^guide(?:\/([^/]+))?$/.exec(fragment);
+  const section = lesson?.group.id ?? (guideMatch ? "guide" : fragment);
   const current = ["reading", "letters", "endings"].includes(section) ? "reading"
-    : ["conversation", "syllables"].includes(section) ? section : "home";
+    : ["conversation", "syllables", "guide"].includes(section) ? section : "home";
   document.title = lesson ? `${lesson.title}｜韓文小學堂`
-    : section === "syllables" ? "音節查詢｜韓文小學堂" : "韓文小學堂｜從拼讀到生活會話";
+    : section === "syllables" ? "音節查詢｜韓文小學堂"
+    : guideMatch ? "使用指南｜韓文小學堂" : "韓文小學堂｜從拼讀到生活會話";
   document.querySelectorAll("[data-nav]").forEach(link => {
     if (link.dataset.nav === current) link.setAttribute("aria-current", lesson ? "true" : "page");
     else link.removeAttribute("aria-current");
   });
   document.querySelector("#header-progress").innerHTML = `${icon("chart")}<span>學習進度</span><strong>${completedCount()} / ${lessons.length}</strong>`;
+
+  if (guideMatch) {
+    const switching = main.querySelector(".guide-nav")?.contains(document.activeElement);
+    const guide = guideRoutes.find(option => option.id === guideMatch[1]) ?? guideRoutes[0];
+    main.innerHTML = guidePage(guide);
+    if (!initial) {
+      if (switching) main.querySelector(".guide-nav [aria-current]").focus();
+      else {
+        window.scrollTo(0, 0);
+        main.querySelector("h1").focus({ preventScroll: true });
+      }
+    }
+    return;
+  }
 
   if (fragment === "syllables") {
     main.innerHTML = syllableExplorer();
@@ -810,7 +945,7 @@ function route({ initial = false } = {}) {
 
   if (!lesson) {
     main.innerHTML = home();
-    const destination = ["courses", ...groups.map(group => group.id)].includes(fragment)
+    const destination = ["start", "courses", ...groups.map(group => group.id)].includes(fragment)
       ? document.getElementById(fragment).querySelector("h2, h3") : null;
     if (destination) destination.focus();
     else if (!initial) {
