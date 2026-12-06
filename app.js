@@ -3,10 +3,15 @@ import { letterLessons, letterSteps, ruleLessons, ruleSteps } from "./content/ha
 import { vocabularyLessons, vocabularySteps } from "./content/vocabulary.js";
 import { conversationLessons, conversationSteps } from "./content/conversation.js";
 import { guideRoutes } from "./content/guide.js";
+import { writingGroups, writingIntro, writingStrokes } from "./content/writing.js";
 import { initials, vowels, finals, letters, mixedVowels, doubleFinals, simpleFinalSounds,
   vowelLayout, composeSyllable, splitSyllable } from "./content/letters.js";
 
 const storageKey = "krean-learning.progress.v1";
+const writingRoute = "writing";
+const writingTitle = "韓文字母書寫";
+const writingLabel = `${writingTitle}（選練）`;
+const strokeLegend = "數字表示筆序，空心圓點是起點，箭頭表示書寫方向。";
 const groups = [
   { id: "reading", title: "拼讀起步", description: "先拼出一格字，再試著聽出收音。", steps: readingSteps, icon: "book", lessons: readingLessons },
   { id: "letters", title: "學完整字母", description: "逐組學完 19 個初聲和 21 個母音。", steps: letterSteps, icon: "book", lessons: letterLessons },
@@ -180,7 +185,8 @@ function guidePage(route) {
           <h2>接下來怎麼學</h2>
           <ol class="guide-list">${route.next.map(([description, ids]) => `<li>
             <p>${rich(description)}</p>
-            <ul class="guide-links" role="list">${ids.map(id => `<li>${guideLessonLink(id)}</li>`).join("")}</ul>
+            <ul class="guide-links" role="list">${ids.map(id => `<li>${id === writingRoute
+              ? `<a href="#${writingRoute}">${writingLabel}</a>` : guideLessonLink(id)}</li>`).join("")}</ul>
           </li>`).join("")}</ol>
         </section>
       </div>
@@ -223,6 +229,7 @@ function courseGroup(group) {
         </a></li>`;
       }).join("")}
     </ol>
+    ${group.id === "reading" ? `<a class="guide-catalog" href="#${writingRoute}">${writingLabel} ${icon("arrow")}</a>` : ""}
   </section>`;
 }
 
@@ -334,25 +341,151 @@ function soundStep(lesson) {
       }).join("")}</div></details>` : ""}`;
 }
 
-function strokeOrderDisclosure({ letters, practice }) {
+function strokeDiagram(strokes, step) {
+  const active = step === undefined ? strokes : [strokes[step]];
+  return `<svg class="stroke-diagram" viewBox="0 0 144 108" aria-hidden="true">
+    ${step === undefined ? "" : strokes.map(({ path }) =>
+      `<path class="stroke-line stroke-guide-line" d="${escape(path)}"/>`).join("")}
+    ${active.map(({ path }) => `<path class="stroke-line" d="${escape(path)}"/>`).join("")}
+    ${active.map(({ arrows, start: [x, y] }, index) => {
+      const badgeX = Math.max(x - 21, 13);
+      return `<g>
+        <path class="stroke-arrows" d="${escape(arrows)}"/>
+        <circle class="stroke-start" cx="${x}" cy="${y}" r="3.6"/>
+        <circle class="stroke-badge" cx="${badgeX}" cy="${y}" r="10"/>
+        <text class="stroke-number" x="${badgeX}" y="${y}" text-anchor="middle" dominant-baseline="central">${(step ?? index) + 1}</text>
+      </g>`;
+    }).join("")}
+  </svg>`;
+}
+
+function strokeGrid(examples) {
+  return `<div class="stroke-grid">${examples.map(({ character, strokes }) => `<div class="stroke-card">
+    <h3>${ko(character)} · ${strokes.length} 筆</h3>
+    ${strokeDiagram(strokes)}
+    <ol>${strokes.map(({ instruction }) => `<li>${rich(instruction)}</li>`).join("")}</ol>
+  </div>`).join("")}</div>`;
+}
+
+function strokeOrderDisclosure({ letters: examples, practice }) {
   return `<details class="disclosure stroke-order">
     <summary>看筆順（選讀）</summary>
-    <p>數字表示筆序，空心圓點是起點，箭頭表示書寫方向。</p>
-    <div class="stroke-grid">${letters.map(({ character, strokes }) => `<div class="stroke-card">
-      <h3>${ko(character)} · ${strokes.length} 筆</h3>
-      <svg class="stroke-diagram" viewBox="0 0 144 108" aria-hidden="true">
-        ${strokes.map(({ path }) => `<path class="stroke-line" d="${escape(path)}"/>`).join("")}
-        ${strokes.map(({ arrows, start: [x, y] }, index) => `<g>
-          <path class="stroke-arrows" d="${escape(arrows)}"/>
-          <circle class="stroke-start" cx="${x}" cy="${y}" r="3.6"/>
-          <circle class="stroke-badge" cx="${x - 21}" cy="${y}" r="10"/>
-          <text class="stroke-number" x="${x - 21}" y="${y}" text-anchor="middle" dominant-baseline="central">${index + 1}</text>
-        </g>`).join("")}
-      </svg>
-      <ol>${strokes.map(({ instruction }) => `<li>${rich(instruction)}</li>`).join("")}</ol>
-    </div>`).join("")}</div>
+    <p>${strokeLegend}</p>
+    ${strokeGrid(examples)}
     <p class="stroke-practice"><strong>紙上跟寫</strong> ${rich(practice)}</p>
+    <a class="guide-catalog" href="#${writingRoute}">練更多字母書寫 ${icon("arrow")}</a>
   </details>`;
+}
+
+function writingSyllable(syllable, shapeNote) {
+  const { parts } = splitSyllable(syllable);
+  const [initial, vowel] = parts;
+  const layout = vowelLayout(vowel);
+  const note = layout === "mixed"
+    ? `把 ${initial} 寫在左上，${vowel} 的 ${mixedVowels[vowel][0]} 在下方、${mixedVowels[vowel][1]} 在右側。`
+    : layout === "stacked" ? `把 ${initial} 寫在上面、${vowel} 寫在下面。`
+      : `把 ${initial} 寫在左邊、${vowel} 寫在右邊。`;
+  return `<div class="writing-syllable">
+    <div class="example-diagram">${partBlock(parts)}<span class="equation-symbol" aria-hidden="true">→</span>${ko(syllable, "example-result")}</div>
+    <p>${rich(shapeNote ?? `${note}合在同一格，寫成 ${syllable}。`)}</p>
+  </div>`;
+}
+
+function writingChoices({ characters }, selected) {
+  return characters.map(character => `<button class="choice ${letters[character].role}" type="button"
+    data-letter="${character}" aria-pressed="${character === selected}" aria-controls="writing-letter"
+    >${ko(character)}</button>`).join("");
+}
+
+function writingLetter(character) {
+  const strokes = writingStrokes[character];
+  return `<h3 class="writing-glyph-heading" id="writing-letter-heading">${ko(character, "writing-glyph")}
+    <span>${letters[character].role === "initial" ? ko(letters[character].name) : "母音"} · ${strokes.length} 筆</span>
+  </h3>
+  <ol class="writing-strokes" role="list">${strokes.map(({ instruction }, index) => `<li class="stroke-card">
+    ${strokeDiagram(strokes, index)}
+    <p><span class="sr-only">第 ${index + 1} 筆。</span>${rich(instruction)}</p>
+  </li>`).join("")}</ol>`;
+}
+
+function writingPractice({ example }) {
+  return `<h3>紙上跟寫 ${ko(example)}</h3>
+    <p>照圖把這組想練的字母各寫一次。接著看字母在音節裡的位置，照示範寫一格。</p>
+    ${writingSyllable(example)}`;
+}
+
+function writingPage() {
+  const group = writingGroups[0];
+  const character = group.characters[0];
+  const basics = lessonsById.get("hangul-basics");
+  const layout = lessonsById.get("hangul-layout");
+  return `<div class="lesson-shell writing-page">
+    <nav class="breadcrumbs" aria-label="目前位置">
+      <a href="#home">首頁</a>${icon("chevron")}<a href="#courses">課程地圖</a>${icon("chevron")}
+      <span aria-current="page">${writingTitle}</span>
+    </nav>
+    <header class="lesson-intro">
+      <p class="step-kicker">選練 · 紙上跟寫</p>
+      <h1 tabindex="-1">${writingTitle}</h1>
+      <p>先跟寫第 1 課拼過的 ${ko("가")}，再按類別練習 19 個初聲子音和 21 個母音。</p>
+      <div class="form-actions">
+        <a class="button secondary" href="${lessonLink(basics, 2)}">回第 1 課拆解與組字</a>
+        <a class="button secondary" href="${lessonLink(layout, 0)}">繼續第 2 課左右與上下組字 ${icon("arrow")}</a>
+      </div>
+    </header>
+    <section class="lesson-panel">
+      <h2>跟寫 ${ko("가")}</h2>
+      <p>${strokeLegend}</p>
+      ${strokeGrid(writingIntro.letters)}
+      <p class="stroke-practice"><strong>紙上跟寫</strong> ${rich(writingIntro.practice)}</p>
+      ${writingSyllable("가", "看整格的 가，左邊 ㄱ 的尾端略往左下收。")}
+    </section>
+    <section class="lesson-panel">
+      <h2>按類別選字練習</h2>
+      <div class="select-grid writing-category">
+        <div><label for="writing-category">字母類別</label><select id="writing-category">
+          ${writingGroups.map(({ title }, index) => `<option value="${index}">${escape(title)}</option>`).join("")}
+        </select></div>
+      </div>
+      <fieldset>
+        <legend>選一個字母</legend>
+        <div class="choice-row" id="writing-letters">${writingChoices(group, character)}</div>
+      </fieldset>
+      <p class="writing-hint" id="writing-stroke-help">每格依序顯示一筆。深色線是這一筆，淺色線是完整字形。</p>
+      <section id="writing-letter" aria-labelledby="writing-letter-heading" aria-describedby="writing-stroke-help">
+        ${writingLetter(character)}
+      </section>
+      <p class="sr-only" id="writing-selection" role="status"></p>
+      <div class="stroke-practice writing-practice" id="writing-practice">${writingPractice(group)}</div>
+    </section>
+  </div>`;
+}
+
+function bindWriting() {
+  const category = main.querySelector("#writing-category");
+  const choices = main.querySelector("#writing-letters");
+  const panel = main.querySelector("#writing-letter");
+  const practice = main.querySelector("#writing-practice");
+  const selection = main.querySelector("#writing-selection");
+
+  const showLetter = character => {
+    panel.innerHTML = writingLetter(character);
+    selection.innerHTML = `已顯示 ${ko(character)} 的筆順，共 ${writingStrokes[character].length} 筆。`;
+  };
+  category.addEventListener("change", () => {
+    const group = writingGroups[category.value];
+    const character = group.characters[0];
+    choices.innerHTML = writingChoices(group, character);
+    practice.innerHTML = writingPractice(group);
+    showLetter(character);
+  });
+  choices.addEventListener("click", event => {
+    const button = event.target.closest("button[data-letter]");
+    if (!button || button.getAttribute("aria-pressed") === "true") return;
+    choices.querySelector('[aria-pressed="true"]').setAttribute("aria-pressed", "false");
+    button.setAttribute("aria-pressed", "true");
+    showLetter(button.dataset.letter);
+  });
 }
 
 function buildStep({ build, examples, strokeOrder }) {
@@ -591,6 +724,7 @@ function finishedPage(lesson) {
     <h1 tabindex="-1">完成本課</h1>
     <p>你已完成「${rich(lesson.title)}」。</p>
     <div class="form-actions">
+      ${lesson.id === "hangul-basics" ? `<a class="button secondary" href="#${writingRoute}">${writingLabel}</a>` : ""}
       ${next ? `<a class="button primary" href="${lessonLink(next)}"><span>下一課 ${rich(next.title)}</span> ${icon("arrow")}</a>` : ""}
       <a class="button secondary" href="#courses">回課程地圖</a>
     </div>
@@ -930,13 +1064,14 @@ function route({ initial = false } = {}) {
   const lesson = lessonsById.get(id);
   const guideMatch = /^guide(?:\/([^/]+))?$/.exec(fragment);
   const section = lesson?.group.id ?? (guideMatch ? "guide" : fragment);
-  const current = ["reading", "letters", "endings"].includes(section) ? "reading"
+  const current = ["reading", "letters", "endings", writingRoute].includes(section) ? "reading"
     : ["conversation", "syllables", "guide"].includes(section) ? section : "home";
   document.title = lesson ? `${lesson.title}｜韓文小學堂`
     : section === "syllables" ? "音節查詢｜韓文小學堂"
+    : section === writingRoute ? `${writingTitle}｜韓文小學堂`
     : guideMatch ? "使用指南｜韓文小學堂" : "韓文小學堂｜從拼讀到生活會話";
   document.querySelectorAll("[data-nav]").forEach(link => {
-    if (link.dataset.nav === current) link.setAttribute("aria-current", lesson ? "true" : "page");
+    if (link.dataset.nav === current) link.setAttribute("aria-current", lesson || section === writingRoute ? "true" : "page");
     else link.removeAttribute("aria-current");
   });
   document.querySelector("#header-progress").innerHTML = `${icon("chart")}<span>學習進度</span><strong>${completedCount()} / ${lessons.length}</strong>`;
@@ -955,9 +1090,14 @@ function route({ initial = false } = {}) {
     return;
   }
 
-  if (fragment === "syllables") {
-    main.innerHTML = syllableExplorer();
-    bindExplorer();
+  if (fragment === "syllables" || fragment === writingRoute) {
+    if (fragment === writingRoute) {
+      main.innerHTML = writingPage();
+      bindWriting();
+    } else {
+      main.innerHTML = syllableExplorer();
+      bindExplorer();
+    }
     if (!initial) {
       main.querySelector("h1").focus({ preventScroll: true });
       window.scrollTo(0, 0);

@@ -7,6 +7,7 @@ export const guideRoutes = [
     start: "hangul-basics",
     intro: "先看 ㄱ 和 ㅏ 放在哪裡，再練習把它們拼成一格 가。",
     next: [
+      ["拼出 가 後，想練寫就先照筆順在紙上寫一次。", ["writing"]],
       ["看懂子音和母音的左右、上下排列。", ["hangul-layout"]],
       ["留意音節最下面的收音，比較 가 和 간。", ["hangul-batchim"]],
     ],
