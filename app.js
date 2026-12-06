@@ -334,7 +334,28 @@ function soundStep(lesson) {
       }).join("")}</div></details>` : ""}`;
 }
 
-function buildStep({ build, examples }) {
+function strokeOrderDisclosure({ letters, practice }) {
+  return `<details class="disclosure stroke-order">
+    <summary>看筆順（選讀）</summary>
+    <p>數字表示筆序，空心圓點是起點，箭頭表示書寫方向。</p>
+    <div class="stroke-grid">${letters.map(({ character, strokes }) => `<div class="stroke-card">
+      <h3>${ko(character)} · ${strokes.length} 筆</h3>
+      <svg class="stroke-diagram" viewBox="0 0 144 108" aria-hidden="true">
+        ${strokes.map(({ path }) => `<path class="stroke-line" d="${escape(path)}"/>`).join("")}
+        ${strokes.map(({ arrows, start: [x, y] }, index) => `<g>
+          <path class="stroke-arrows" d="${escape(arrows)}"/>
+          <circle class="stroke-start" cx="${x}" cy="${y}" r="3.6"/>
+          <circle class="stroke-badge" cx="${x - 21}" cy="${y}" r="10"/>
+          <text class="stroke-number" x="${x - 21}" y="${y}" text-anchor="middle" dominant-baseline="central">${index + 1}</text>
+        </g>`).join("")}
+      </svg>
+      <ol>${strokes.map(({ instruction }) => `<li>${rich(instruction)}</li>`).join("")}</ol>
+    </div>`).join("")}</div>
+    <p class="stroke-practice"><strong>紙上跟寫</strong> ${rich(practice)}</p>
+  </details>`;
+}
+
+function buildStep({ build, examples, strokeOrder }) {
   const example = examples.find(item => item.text === build.target);
   return `<h2 id="step-title" tabindex="-1">拆解與組字</h2>
     <p class="step-lead">用下方的字母，拼出 ${ko(build.target)}。再按一次已選的字母可以撤回。</p>
@@ -354,7 +375,8 @@ function buildStep({ build, examples }) {
         <button type="button" class="button secondary" id="clear-build">清除選取</button>
       </div>
       <p class="feedback" role="status"></p>
-    </form>`;
+    </form>
+    ${strokeOrder ? strokeOrderDisclosure(strokeOrder) : ""}`;
 }
 
 function listenStep({ listen }) {

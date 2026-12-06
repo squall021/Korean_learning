@@ -8,7 +8,7 @@
 
 | 順序 | 課程 ID | 分類 | 標題 | 學習目標 | 建議先備 | 來源檔 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `hangul-basics` | 拼讀起步 | 認識韓文字母與音節 | 看出音節中的子音和母音，自己拼出第一個音節。 | 無 | [hangul.js](content/hangul.js) |
+| 1 | `hangul-basics` | 拼讀起步 | 認識韓文字母與音節 | 看出音節中的子音和母音，自己拼出第一個音節。「拆解與組字」附 ㄱ、ㅏ 的筆順示範與 가 的紙上跟寫提示（選讀）。 | 無 | [hangul.js](content/hangul.js) |
 | 2 | `hangul-layout` | 拼讀起步 | 左右與上下組字 | 看到母音就知道子音要放哪裡，能分辨 가、고、구。 | 第 1 課 | [hangul.js](content/hangul.js) |
 | 3 | `hangul-batchim` | 拼讀起步 | 收音入門 | 辨認音節最下面的收音，聽出 가 和 간 的差別。 | 第 2 課 | [hangul.js](content/hangul.js) |
 | 4 | `hangul-mid-vowels` | 完整字母 | 再學兩個母音與無聲的開頭 | 看出 ㅓ 的短線朝左、ㅡ 是橫線，認識開頭不發子音的 ㅇ。 | 第 3 課 | [hangul-path.js](content/hangul-path.js) |
@@ -61,6 +61,7 @@
 
 - 現代韓文音節的 19 初聲、21 母音、28 收音索引及拆組演算法依 [Unicode 核心規格第 3.12 節](https://www.unicode.org/versions/Unicode16.0.0/core-spec/chapter-3/)。
 - 拼讀和收音對照韓國國立國語院的[韓文結構](https://www.korean.go.kr/hangeul/principle/001.html)及[標準發音法](https://www.korean.go.kr/kornorms/regltn/regltnView.do?regltn_code=0002)。
+- 第 1 課的筆順圖依韓國產業人力公團[《韓語標準教材 1：日常生活韓語》（2024 年修訂版）](https://epstopik.hrdkorea.or.kr/epstopik/book/std/standardBookList.do?lang=en)自行繪製。可從公開 PDF 鏡像查看[第 21 頁的 ㅏ 筆順](https://www.apubt.com/bookDocuments/apubtKoreanBook1.pdf#page=21)、[第 30 頁的 ㄱ 筆順](https://www.apubt.com/bookDocuments/apubtKoreanBook1.pdf#page=30)與[第 31 頁的 가 組字](https://www.apubt.com/bookDocuments/apubtKoreanBook1.pdf#page=31)。
 - 會話的情境、例句和習題為本專案編寫，詞彙和句型參考[《世宗韓國語 1A》](https://nuri.iksi.or.kr/front/cms/contents/layout2/learningsejong/detail.do?csCmsMastrSeq=15203&menuSn=649)及[韓國語基礎詞典](https://krdict.korean.go.kr/)。
 - 延伸會話參考[世宗學堂初級教材的主題與句型](https://nuri.iksi.or.kr/front/cms/contents/layout2/learningkorean/detail.do?csCmsMastrSeq=15358&menuSn=664)。時刻及量詞的數詞讀法參考[韓國國立國語院的說明](https://www.korean.go.kr/nkview/nklife/2006_1/2006_0115.pdf#page=7)。
 - 第 33 至 38 課的主題與句型參考[《世宗韓國語 1B》](https://nuri.iksi.or.kr/front/cms/contents/layout2/learningsejong/detail.do?csCmsMastrSeq=15205&menuSn=649)及[世宗學堂韓語基本教育課程](https://klp.korean.go.kr/kcenter/attach/download.do?attachSeq=63155#page=28)。

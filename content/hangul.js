@@ -24,6 +24,39 @@ export const readingLessons = [
       choices: [["ㄱ", "ㄴ"], ["ㅣ", "ㅏ"]],
       explanation: "把 ㄱ 放左邊、ㅏ 放右邊，就得到 가。",
     },
+    strokeOrder: {
+      letters: [
+        {
+          character: "ㄱ",
+          strokes: [
+            {
+              path: "M40 29 H104 V85",
+              arrows: "M66 25 L71 29 L66 33 M100 62 L104 67 L108 62",
+              start: [40, 29],
+              instruction: "從左上起筆，向右寫到轉角，再不抬筆往下寫，一筆完成。",
+            },
+          ],
+        },
+        {
+          character: "ㅏ",
+          strokes: [
+            {
+              path: "M56 19 V89",
+              arrows: "M52 68 L56 73 L60 68",
+              start: [56, 19],
+              instruction: "從上端起筆，往下寫一條長直線。",
+            },
+            {
+              path: "M56 53 H103",
+              arrows: "M81 49 L86 53 L81 57",
+              start: [56, 53],
+              instruction: "抬筆後，從長直線的中間起筆，向右寫一條短橫線。",
+            },
+          ],
+        },
+      ],
+      practice: "照圖在紙上各寫一次 ㄱ 和 ㅏ。接著在同一格裡，左邊寫 ㄱ、右邊寫 ㅏ，合成一個音節 가。",
+    },
     listen: {
       id: "basics-listen-ga", answer: "가", audio: "ga", choices: ["나", "가", "기"],
       explanation: "가 的開頭是 ㄱ，後面接張口的 ㅏ。나 換成 ㄴ，기 換成 ㅣ。",
