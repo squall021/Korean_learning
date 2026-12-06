@@ -4,6 +4,7 @@ import { vocabularyLessons, vocabularySteps } from "./content/vocabulary.js";
 import { conversationLessons, conversationSteps } from "./content/conversation.js";
 import { guideRoutes } from "./content/guide.js";
 import { writingGroups, writingIntro, writingStrokes } from "./content/writing.js";
+import { bindHandwritingPad, handwritingPad } from "./handwriting.js";
 import { initials, vowels, finals, letters, mixedVowels, doubleFinals, simpleFinalSounds,
   vowelLayout, composeSyllable, splitSyllable } from "./content/letters.js";
 
@@ -372,7 +373,8 @@ function strokeOrderDisclosure({ letters: examples, practice }) {
     <summary>看筆順（選讀）</summary>
     <p>${strokeLegend}</p>
     ${strokeGrid(examples)}
-    <p class="stroke-practice"><strong>紙上跟寫</strong> ${rich(practice)}</p>
+    <p class="stroke-practice">${rich(practice)}</p>
+    ${handwritingPad("lesson-handwriting")}
     <a class="guide-catalog" href="#${writingRoute}">練更多字母書寫 ${icon("arrow")}</a>
   </details>`;
 }
@@ -409,9 +411,11 @@ function writingLetter(character) {
 }
 
 function writingPractice({ example }) {
-  return `<h3>紙上跟寫 ${ko(example)}</h3>
-    <p>照圖把這組想練的字母各寫一次。接著看字母在音節裡的位置，照示範寫一格。</p>
-    ${writingSyllable(example)}`;
+  return `<h3>組成 ${ko(example)}</h3>
+    ${writingSyllable(example)}
+    <button type="button" class="button secondary writing-example-button" data-example="${example}">
+      練習整格 ${ko(example)}
+    </button>`;
 }
 
 function writingPage() {
@@ -425,7 +429,7 @@ function writingPage() {
       <span aria-current="page">${writingTitle}</span>
     </nav>
     <header class="lesson-intro">
-      <p class="step-kicker">選練 · 紙上跟寫</p>
+      <p class="step-kicker">選練 · 網頁手寫</p>
       <h1 tabindex="-1">${writingTitle}</h1>
       <p>先跟寫第 1 課拼過的 ${ko("가")}，再按類別練習 19 個初聲子音和 21 個母音。</p>
       <div class="form-actions">
@@ -435,10 +439,14 @@ function writingPage() {
     </header>
     <section class="lesson-panel">
       <h2>跟寫 ${ko("가")}</h2>
-      <p>${strokeLegend}</p>
-      ${strokeGrid(writingIntro.letters)}
-      <p class="stroke-practice"><strong>紙上跟寫</strong> ${rich(writingIntro.practice)}</p>
+      <p class="stroke-practice">${rich(writingIntro.practice)}</p>
+      ${handwritingPad("first-handwriting")}
       ${writingSyllable("가", "看整格的 가，左邊 ㄱ 的尾端略往左下收。")}
+      <details class="disclosure">
+        <summary>分開看 ${ko("ㄱ")}、${ko("ㅏ")} 的筆順</summary>
+        <p>${strokeLegend}</p>
+        ${strokeGrid(writingIntro.letters)}
+      </details>
     </section>
     <section class="lesson-panel">
       <h2>按類別選字練習</h2>
@@ -451,12 +459,13 @@ function writingPage() {
         <legend>選一個字母</legend>
         <div class="choice-row" id="writing-letters">${writingChoices(group, character)}</div>
       </fieldset>
+      <div class="stroke-practice writing-practice" id="writing-practice">${writingPractice(group)}</div>
+      ${handwritingPad("letter-handwriting")}
       <p class="writing-hint" id="writing-stroke-help">每格依序顯示一筆。深色線是這一筆，淺色線是完整字形。</p>
       <section id="writing-letter" aria-labelledby="writing-letter-heading" aria-describedby="writing-stroke-help">
         ${writingLetter(character)}
       </section>
       <p class="sr-only" id="writing-selection" role="status"></p>
-      <div class="stroke-practice writing-practice" id="writing-practice">${writingPractice(group)}</div>
     </section>
   </div>`;
 }
@@ -467,8 +476,11 @@ function bindWriting() {
   const panel = main.querySelector("#writing-letter");
   const practice = main.querySelector("#writing-practice");
   const selection = main.querySelector("#writing-selection");
+  bindHandwritingPad(main.querySelector("#first-handwriting"), "가");
+  const handwriting = bindHandwritingPad(main.querySelector("#letter-handwriting"), writingGroups[0].characters[0]);
 
   const showLetter = character => {
+    handwriting.setTarget(character);
     panel.innerHTML = writingLetter(character);
     selection.innerHTML = `已顯示 ${ko(character)} 的筆順，共 ${writingStrokes[character].length} 筆。`;
   };
@@ -481,10 +493,14 @@ function bindWriting() {
   });
   choices.addEventListener("click", event => {
     const button = event.target.closest("button[data-letter]");
-    if (!button || button.getAttribute("aria-pressed") === "true") return;
+    if (!button) return;
     choices.querySelector('[aria-pressed="true"]').setAttribute("aria-pressed", "false");
     button.setAttribute("aria-pressed", "true");
     showLetter(button.dataset.letter);
+  });
+  practice.addEventListener("click", event => {
+    const button = event.target.closest("button[data-example]");
+    if (button) handwriting.setTarget(button.dataset.example);
   });
 }
 
@@ -1022,6 +1038,15 @@ function bindLesson(lesson, step) {
   let fallback = null;
 
   if (main.querySelector("#build-form")) bindBuild(lesson, verify);
+  const writingBoard = main.querySelector("#lesson-handwriting");
+  if (writingBoard) {
+    const disclosure = writingBoard.closest("details");
+    let handwriting;
+    disclosure.addEventListener("toggle", () => {
+      if (disclosure.open) handwriting ??= bindHandwritingPad(writingBoard, lesson.build.target);
+      else handwriting?.stop();
+    });
+  }
   if (main.querySelector("#listen-form")) fallback = bindListen(lesson.listen ?? lesson.pattern.listen, verify);
   if (main.querySelector("#pattern-form")) bindPattern(lesson.pattern?.quiz ?? lesson.quiz, verify);
   if (speaking) bindPractice(lesson, verify);

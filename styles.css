@@ -566,6 +566,7 @@ progress::-moz-progress-bar { background: var(--pine); border-radius: 2rem; }
 .writing-practice { margin-block-start: 0.85rem; }
 .writing-practice h3 { margin-block: 0 0.25rem; color: var(--ochre); }
 .writing-practice .writing-syllable { padding: 0.65rem; border-radius: 0.4rem; background: var(--surface); }
+.writing-example-button { margin-block-start: 0.55rem; }
 .writing-syllable {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -575,6 +576,59 @@ progress::-moz-progress-bar { background: var(--pine); border-radius: 2rem; }
 }
 @container (max-width: 30rem) {
   .writing-syllable { grid-template-columns: minmax(0, 1fr); }
+}
+.handwriting {
+  margin-block: 0.8rem;
+  padding: clamp(0.65rem, 2cqi, 1rem);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: #f0f3e9;
+}
+.handwriting-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.48rem; }
+.lesson-panel .handwriting-toolbar h3 { margin: 0; font-size: 1.15rem; }
+.handwriting-toolbar h3 [lang] { margin-inline-start: 0.22rem; color: var(--pine-deep); font-size: 1.5rem; }
+.handwriting-modes, .handwriting-actions { display: flex; flex-wrap: wrap; gap: 0.38rem; }
+.handwriting .button { padding-inline: 0.62rem; }
+.handwriting [aria-pressed="true"] { border-color: var(--pine); background: var(--leaf); box-shadow: inset 0 0 0 1px var(--pine); }
+.handwriting [aria-disabled="true"] { border-color: var(--line); color: var(--subtle); background: #f0f2eb; cursor: default; }
+.handwriting-layout {
+  display: grid;
+  grid-template: "board controls" auto / minmax(0, min(55%, 25rem)) minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+  margin-block-start: 0.7rem;
+}
+.handwriting-controls { grid-area: controls; }
+.handwriting-status { margin-block-start: 0.6rem; font-weight: 660; }
+.handwriting-help { margin-block-start: 0.25rem; color: var(--subtle); font-size: 0.9rem; }
+.handwriting-board {
+  grid-area: board;
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1;
+  border: 1px solid #aab9a7;
+  border-radius: 0.6rem;
+  background: var(--surface);
+}
+.handwriting:is([data-mode="trace"], [data-mode="free"]) .handwriting-board { touch-action: none; cursor: crosshair; }
+.handwriting-board > * { pointer-events: none; }
+.handwriting-board path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.handwriting-gridlines { stroke: #cbd5c8; stroke-width: 0.7; stroke-dasharray: 3 3; }
+.handwriting-board :is([data-guides], [data-demo], [data-ink]) path { stroke-width: 8; vector-effect: non-scaling-stroke; }
+.handwriting-board [data-guides] path { stroke: #c9d3c6; }
+.handwriting-board [data-guides] .current-stroke { stroke: #96aa95; }
+.handwriting-board [data-demo] path { stroke: var(--pine); }
+.handwriting-board [data-ink] path { stroke: #253c67; stroke-width: 6; }
+.handwriting-board [data-marker] path { stroke: var(--focus); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.handwriting-board [data-marker] circle { fill: #f6b462; stroke: var(--focus); stroke-width: 1; }
+.handwriting-board [data-marker] text { fill: var(--focus); font: 750 11px system-ui, sans-serif; }
+@container (max-width: 38rem) {
+  .handwriting-layout { grid-template: "actions" auto "status" auto "board" auto "help" auto / minmax(0, 1fr); gap: 0.5rem; }
+  .handwriting-controls { display: contents; }
+  .handwriting-actions { grid-area: actions; }
+  .handwriting-status { grid-area: status; margin: 0; }
+  .handwriting-help { grid-area: help; margin: 0; }
 }
 .build-target, .read-sample { padding: 1rem; border-radius: 0.66rem; background: #eef2e6; margin-block-end: 0.8rem; }
 .build-target { flex-wrap: wrap; }

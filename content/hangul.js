@@ -55,7 +55,7 @@ export const readingLessons = [
           ],
         },
       ],
-      practice: "照圖在紙上各寫一次 ㄱ 和 ㅏ。接著在同一格裡，左邊寫 ㄱ、右邊寫 ㅏ，合成一個音節 가。",
+      practice: "先看 ㄱ 和 ㅏ 各自的筆順。接著在田字格裡，左邊寫 ㄱ、右邊寫 ㅏ，合成一個音節 가。",
     },
     listen: {
       id: "basics-listen-ga", answer: "가", audio: "ga", choices: ["나", "가", "기"],
