@@ -1,17 +1,17 @@
 import { audioKey } from "./letters.js";
 
-function dialogue(id, speakers, turns) {
+export function dialogue(id, speakers, turns) {
   return turns.map(([text, translation], index) => ({
     text, translation, speaker: speakers[index % 2], voice: index % 2 === 0 ? "F1" : "M1",
     audio: `${id}-${index + 1}`,
   }));
 }
 
-function phrase(text, translation) {
+export function phrase(text, translation) {
   return { text, translation, audio: audioKey(text) };
 }
 
-function example(label, text, translation) {
+export function example(label, text, translation) {
   return { label, ...phrase(text, translation) };
 }
 
@@ -100,6 +100,7 @@ export const dailyConversationLessons = [
         phrase("열 시 삼십 분이에요.", "十點三十分。也可以說 열 시 반，意思是十點半。"),
       ],
       listen: {
+        heading: "聽音選時間",
         id: "clock-listen-time", audio: audioKey(timeQuestionText), transcript: timeQuestionText,
         prompt: "先播放題目，再選出你聽到的時間。", legend: "選一個時間",
         alternateLabel: "用文字練習",

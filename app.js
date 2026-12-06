@@ -308,7 +308,7 @@ function conversationPattern({ pattern }) {
       <div><p class="dialogue-ko" lang="ko">${escape(example.text)}</p><p class="translation">${rich(example.translation)}</p></div>
       ${playButton(example.audio, example.text)}
     </div>`).join("")}</div>
-    ${pattern.listen ? `<h3>聽音選時間</h3>${listeningQuestion(pattern.listen)}` : questionForm(pattern.quiz)}`;
+    ${pattern.listen ? `<h3>${rich(pattern.listen.heading)}</h3>${listeningQuestion(pattern.listen)}` : questionForm(pattern.quiz)}`;
 }
 
 function questionForm(quiz) {

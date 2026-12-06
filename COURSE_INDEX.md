@@ -2,7 +2,7 @@
 
 ## 已實作課程
 
-網站載入 32 堂課。初學者可照課程地圖依序完成。各課仍可直接進入複習。原有課程 ID 和已儲存的步驟會繼續使用。
+網站載入 38 堂課。初學者可照課程地圖依序完成。各課仍可直接進入複習。原有課程 ID 和已儲存的步驟會繼續使用。
 
 | 順序 | 課程 ID | 分類 | 標題 | 學習目標 | 建議先備 | 來源檔 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -38,6 +38,12 @@
 | 30 | `conversation-order-counting` | 生活會話 | 點餐加練：一杯、兩個、一份 | 搭配合適的數詞和量詞，用 주세요 說出要的數量。 | 第 26、28 課 | [daily-conversation.js](content/daily-conversation.js) |
 | 31 | `conversation-directions` | 生活會話 | 問路與找車站 | 禮貌地問地鐵站在哪裡，並辨認直走、左轉及右轉的指示。 | 第 25、27 課 | [daily-conversation.js](content/daily-conversation.js) |
 | 32 | `conversation-yesterday` | 生活會話 | 昨天做了什麼？ | 把熟悉的日常動詞改為過去式，問並說出昨天做過的一件事。 | 第 27、29 課 | [daily-conversation.js](content/daily-conversation.js) |
+| 33 | `conversation-weekend-plans` | 生活會話 | 這個週末要做什麼？ | 用 -(으)ㄹ 거예요 問答週末計畫。 | 第 27、32 課 | [practical-conversation.js](content/practical-conversation.js) |
+| 34 | `conversation-wants` | 生活會話 | 你想做什麼？ | 用 -고 싶어요 問對方想做什麼，也能說出自己的想法。 | 第 27、33 課 | [practical-conversation.js](content/practical-conversation.js) |
+| 35 | `conversation-invitations` | 生活會話 | 要不要一起去？ | 用 -(으)ㄹ까요? 提出邀約，聽懂回覆，再說出見面的星期、時間和地點。 | 第 28、29、34 課 | [practical-conversation.js](content/practical-conversation.js) |
+| 36 | `conversation-clarification` | 生活會話 | 沒聽清楚，請再說一次 | 請對方重說或說慢一點，再把關鍵資訊說一遍確認。 | 第 26、28 課 | [practical-conversation.js](content/practical-conversation.js) |
+| 37 | `conversation-transit` | 生活會話 | 怎麼搭車去目的地？ | 用 까지 問怎麼到目的地，理解地鐵、公車和計程車的搭乘建議。 | 第 25、31 課 | [practical-conversation.js](content/practical-conversation.js) |
+| 38 | `conversation-shopping` | 生活會話 | 購物時問尺寸和顏色 | 用 있어요? 詢問店員是否有需要的尺寸或顏色。 | 第 25、26 課 | [practical-conversation.js](content/practical-conversation.js) |
 
 ## 教材涵蓋
 
@@ -45,6 +51,8 @@
 - 第 3、13 至 16 課涵蓋 27 種收音拼寫，包括 16 種單收音和 11 種雙收音，並把單收音歸納為七個詞尾代表音。
 - 第 17 至 21 課帶入連音、鼻音化、流音化、送氣化、口蓋音化、緊音化與加音。讀法以所列例字為範圍，詞彙例外可查詞典。
 - 第 27 至 32 課把已學的字詞用在談動作、報時、約見面、數量點餐、問路與敘述昨天行程。第 28 課的聽辨提供韓文原文作為文字備援，第 29 課可分別換星期、時間與地點。
+- 第 33 至 35 課從談計畫和意願接到邀約。第 35 課有回覆聽辨和韓文原文備援，也能選星期、時間與地點，組成八種見面安排。
+- 第 36 至 38 課用電話確認時間、詢問搭車方式及服飾店購物練習實際應對。
 - 音節查詢依 Unicode 規則組合或拆解 11,172 個現代韓文音節。完整範圍包含構形練習用的組合，各課提供選定例字的讀音示範。
 
 ## 參考與音訊來源
@@ -53,9 +61,11 @@
 - 拼讀和收音對照韓國國立國語院的[韓文結構](https://www.korean.go.kr/hangeul/principle/001.html)及[標準發音法](https://www.korean.go.kr/kornorms/regltn/regltnView.do?regltn_code=0002)。
 - 會話的情境、例句和習題為本專案編寫，詞彙和句型參考[《世宗韓國語 1A》](https://nuri.iksi.or.kr/front/cms/contents/layout2/learningsejong/detail.do?csCmsMastrSeq=15203&menuSn=649)及[韓國語基礎詞典](https://krdict.korean.go.kr/)。
 - 延伸會話參考[世宗學堂初級教材的主題與句型](https://nuri.iksi.or.kr/front/cms/contents/layout2/learningkorean/detail.do?csCmsMastrSeq=15358&menuSn=664)。時刻及量詞的數詞讀法參考[韓國國立國語院的說明](https://www.korean.go.kr/nkview/nklife/2006_1/2006_0115.pdf#page=7)。
+- 第 33 至 38 課的主題與句型參考[《世宗韓國語 1B》](https://nuri.iksi.or.kr/front/cms/contents/layout2/learningsejong/detail.do?csCmsMastrSeq=15205&menuSn=649)及[世宗學堂韓語基本教育課程](https://klp.korean.go.kr/kcenter/attach/download.do?attachSeq=63155#page=28)。
 - `ga.mp3`、`gan.mp3`、`gam.mp3` 為 HappyMidnight 錄製的 [가](https://commons.wikimedia.org/wiki/File:Ko-가.ogg)、[간](https://commons.wikimedia.org/wiki/File:Ko-간.ogg)、[감](https://commons.wikimedia.org/wiki/File:Ko-감.ogg)，從 Ogg 轉為 MP3，採 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。第 1、2 課的聽辨用同一個 가 音檔，分別練子母音辨認及母音位置。第 3 課的聽辨用 간。
 - 其他音訊以 [Supertonic-3](https://huggingface.co/supertone-oss-archive/supertonic-3) 合成，韓語使用 F1 和 M1 聲線。完整對話由各句音檔依原文順序接成。
 - 第 28 課的聽辨題使用 F1 合成語音，音檔的韓文原文為「세 시 십 분이에요.」，對應答案是「3 點 10 分」。
+- 第 35 課的聽辨題使用 F1 合成語音，音檔的韓文原文為「미안해요. 그날은 시간이 없어요.」，對應答案是「那天沒空」。
 
 ## 維護方式
 
