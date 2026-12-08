@@ -8,7 +8,7 @@
 
 | 順序 | 課程 ID | 分類 | 標題 | 學習目標 | 建議先備 | 來源檔 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `hangul-basics` | 拼讀起步 | 認識韓文字母與音節 | 看出音節中的子音和母音，自己拼出第一個音節。「拆解與組字」附 ㄱ、ㅏ 的筆順示範、가 的網頁手寫與書寫選練入口。 | 無 | [hangul.js](content/hangul.js) |
+| 1 | `hangul-basics` | 拼讀起步 | 認識韓文字母與音節 | 看出音節中的子音和母音，自己拼出第一個音節。「看字形」可查完整字母表，「拆解與組字」附 ㄱ、ㅏ 的筆順示範、가 的網頁手寫與書寫選練入口。 | 無 | [hangul.js](content/hangul.js) |
 | 2 | `hangul-layout` | 拼讀起步 | 左右與上下組字 | 看到母音就知道子音要放哪裡，能分辨 가、고、구。 | 第 1 課 | [hangul.js](content/hangul.js) |
 | 3 | `hangul-batchim` | 拼讀起步 | 收音入門 | 辨認音節最下面的收音，聽出 가 和 간 的差別。 | 第 2 課 | [hangul.js](content/hangul.js) |
 | 4 | `hangul-mid-vowels` | 完整字母 | 再學兩個母音與無聲的開頭 | 看出 ㅓ 的短線朝左、ㅡ 是橫線，認識開頭不發子音的 ㅇ。 | 第 3 課 | [hangul-path.js](content/hangul-path.js) |
@@ -64,6 +64,23 @@
 | 54 | `conversation-travel-duration` | 生活會話 | 到那裡要多久？ | 用 얼마나 걸려요? 問路程要多久，聽辨交通方式和所需分鐘數。 | 第 28、37、42 課 | [everyday-conversation.js](content/everyday-conversation.js) |
 | 55 | `conversation-late-apology` | 生活會話 | 遲到了，怎麼說明原因？ | 為遲到道歉，再用 -아서／어서 說明原因。 | 第 29、32、54 課 | [everyday-conversation.js](content/everyday-conversation.js) |
 | 56 | `conversation-daily-obligations` | 生活會話 | 今天得先做什麼？ | 用 -아야／어야 해요 說出必須做的事，再提議改時間。 | 第 29、34、35 課 | [everyday-conversation.js](content/everyday-conversation.js) |
+
+## 查閱與複習
+
+- [韓文字母表](https://squall021.github.io/Korean_learning/#alphabet)列出 19 個初聲子音、21 個母音及 27 種收音拼寫。子音可分別聽字母名稱與音節，母音依原授課分組，收音從七個詞尾代表音起步，再展開全部拼寫及例詞。字母可連到對應課程及筆順練習。例字和音訊沿用第 1 至 16 課。
+- [生活會話](https://squall021.github.io/Korean_learning/#conversation)新增餐飲、交通、購物、住宿、日常五種篩選，篩選後保留原課號。
+- [複習 3 題](https://squall021.github.io/Korean_learning/#review)優先抽取做過的組字、聽辨或選擇題。既有已完成的題目步驟亦可供抽題。題量不足時補入門試練，作答後顯示解析與原課連結。
+- [句型索引](https://squall021.github.io/Korean_learning/#patterns)可用韓文或中文查找 `주세요`、`부터／까지`、`-(으)ㄹ 수 있어요?`，例句音訊及練習分別沿用第 26、41、40 課。
+
+## 短閱讀
+
+三篇為自編初級選讀，各附繁中翻譯與兩道理解題。教材資料和題目 ID 收於 [study-tools.js](content/study-tools.js)。課程進度以原有 56 堂課的課內步驟計算。
+
+| 篇目 | 閱讀任務 | 建議先備 |
+| --- | --- | --- |
+| [看菜單](https://squall021.github.io/Korean_learning/#short-reading/menu) | 找出一份餐點的價格，辨認可以外帶的品項。 | 第 26、30、39 課 |
+| [看營業時間](https://squall021.github.io/Korean_learning/#short-reading/hours) | 找出週六打烊時間和公休日。 | 第 28、41 課 |
+| [看轉乘指示](https://squall021.github.io/Korean_learning/#short-reading/transfer) | 找出轉乘站和要跟著走的路線指示。 | 第 31、42 課 |
 
 ## 書寫選練
 

@@ -5,6 +5,9 @@ import { conversationLessons, conversationSteps } from "./content/conversation.j
 import { guideRoutes } from "./content/guide.js";
 import { writingGroups, writingIntro, writingStrokes } from "./content/writing.js";
 import { bindHandwritingPad, handwritingPad } from "./handwriting.js";
+import { conversationTopics, reviewQuestions } from "./content/study-tools.js";
+import { showStudyPage, studyTitle } from "./study-tools.js";
+import { escape, icon, ko, playButton, questionForm, rich, updateFeedback } from "./ui.js";
 import { initials, vowels, finals, letters, mixedVowels, doubleFinals, simpleFinalSounds,
   vowelLayout, composeSyllable, splitSyllable } from "./content/letters.js";
 
@@ -22,37 +25,11 @@ const groups = [
 ];
 const lessons = groups.flatMap(group => group.lessons.map(lesson => ({ ...lesson, group })));
 const lessonsById = new Map(lessons.map(lesson => [lesson.id, lesson]));
+const questionBank = reviewQuestions(lessons);
+const lessonTopic = new Map(conversationTopics.flatMap(topic => topic.lessons.map(id => [id, topic.id])));
+const topicOptions = [{ id: "", label: "全部" }, ...conversationTopics];
+let selectedTopic = "";
 const main = document.querySelector("main");
-const icons = {
-  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
-  back: '<path d="M20 12H5m6 6-6-6 6-6"/>',
-  chevron: '<path d="m9 5 7 7-7 7"/>',
-  book: '<path d="M12 6v15m0-15c-2.5-2-6.3-2.5-10-1.4v14c3.7-1.1 7.5-.6 10 1.4 2.5-2 6.3-2.5 10-1.4v-14c-3.7-1.1-7.5-.6-10 1.4Z"/>',
-  chat: '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.6-3.6A8.5 8.5 0 1 1 21 11.5Z"/><path d="M9 11.5h.01m3.5 0h.01m3.5 0h.01"/>',
-  chart: '<path d="M4 19h16M7 15v-4m5 4V8m5 7V5"/>',
-  sound: '<path d="M4 9v6h4l5 4V5L8 9H4Zm13-.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/>',
-  check: '<path d="m5 12 4 4L19 6"/>',
-  bulb: '<path d="M9 18h6m-5 3h4m-5-6v-1a5 5 0 1 1 6 0v1"/>',
-};
-
-function icon(name) {
-  return `<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
-}
-
-function escape(value) {
-  return String(value).replace(/[&<>"']/g, character => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[character]);
-}
-
-function ko(value, className = "") {
-  return `<span lang="ko" class="${className}">${escape(value)}</span>`;
-}
-
-function rich(value) {
-  return escape(value).replace(/[ㄱ-ㆎ가-힣]+(?:[ …/＋]+[ㄱ-ㆎ가-힣]+)*/gu, match => `<span lang="ko">${match}</span>`);
-}
-
 function numbered(number) {
   return String(number).padStart(2, "0");
 }
@@ -84,11 +61,17 @@ function record(lesson) {
 
 let storageAvailable = true;
 
-function save(lesson, step, done = record(lesson).done) {
+function save(lesson, step, done = record(lesson).done, questionId) {
   const latest = loadProgress();
-  const latestDone = latest[lesson.id]?.done;
+  const previous = latest[lesson.id] ?? {};
+  const latestDone = previous.done;
   const merged = Array.isArray(latestDone) ? [...new Set([...done, ...latestDone])] : done;
-  Object.assign(progress, latest, { [lesson.id]: { step, done: merged, lastVisited: Date.now() } });
+  const attempts = [progress[lesson.id]?.attempted, previous.attempted]
+    .flatMap(items => Array.isArray(items) ? items.filter(item => typeof item === "string") : []);
+  if (questionId) attempts.push(questionId);
+  const entry = { step, done: merged, lastVisited: Date.now() };
+  if (attempts.length) entry.attempted = [...new Set(attempts)];
+  Object.assign(progress, latest, { [lesson.id]: entry });
   try {
     localStorage.setItem(storageKey, JSON.stringify(progress));
   } catch {
@@ -138,7 +121,7 @@ function guideLessonLink(id, step = 0) {
 function startPoints() {
   return `<section class="start-points" id="start">
     <div class="curriculum-heading">
-      <div><h2 tabindex="-1">第一次來？選一個適合你的起點</h2><p>選一句最像你的描述，也可以直接挑課。</p></div>
+      <div><h2 tabindex="-1">選你的學習起點</h2><p>選一句最像你的描述，也可以直接挑課。</p></div>
     </div>
     <ul class="start-grid" role="list">${guideRoutes.map(route => `<li>
       <a class="start-card" href="${guideLink(route.id)}" aria-labelledby="start-${route.id}-title"
@@ -212,17 +195,24 @@ function guidePage(route) {
 
 function courseGroup(group) {
   const courses = lessons.filter(lesson => lesson.group === group);
+  const conversation = group.id === "conversation";
   return `<section class="course-group ${group.id}" id="${group.id}">
     <div class="group-heading">
       <span class="group-icon">${icon(group.icon)}</span>
       <div><h3 tabindex="-1">${group.title}</h3><p>${group.description}</p></div>
       <span class="group-count">完成 ${courses.filter(complete).length} / ${courses.length} 堂</span>
     </div>
-    <ol class="course-list" start="${lessons.findIndex(lesson => lesson.id === group.lessons[0]?.id) + 1}">
+    ${conversation ? `<div class="topic-filter" role="group" aria-label="依會話情境篩選">
+      ${topicOptions.map(topic => `<button class="button secondary" type="button" data-topic="${topic.id}"
+        aria-pressed="${topic.id === selectedTopic}" aria-controls="conversation-courses">${topic.label}</button>`).join("")}
+    </div><p class="topic-count" role="status">顯示 ${courses.filter(course =>
+      !selectedTopic || lessonTopic.get(course.id) === selectedTopic).length} 堂會話</p>` : ""}
+    <ol class="course-list"${conversation ? ' id="conversation-courses"' : ""} start="${lessons.findIndex(lesson => lesson.id === group.lessons[0]?.id) + 1}">
       ${courses.map(course => {
         const index = lessons.indexOf(course);
         const started = record(course).done.length > 0;
-        return `<li><a class="course-row" href="${lessonLink(course)}">
+        const topic = lessonTopic.get(course.id);
+        return `<li${conversation ? ` value="${index + 1}" data-course-topic="${topic}"${selectedTopic && topic !== selectedTopic ? " hidden" : ""}` : ""}><a class="course-row" href="${lessonLink(course)}">
           <span class="course-number">${numbered(index + 1)}</span>
           <span class="course-label"><strong>${rich(course.title)}</strong><small>${rich(course.summary)}</small></span>
           ${ko(course.preview, "course-preview")}
@@ -230,34 +220,47 @@ function courseGroup(group) {
         </a></li>`;
       }).join("")}
     </ol>
-    ${group.id === "reading" ? `<a class="guide-catalog" href="#${writingRoute}">${writingLabel} ${icon("arrow")}</a>` : ""}
+    ${group.id === "reading" ? `<div class="course-tools">
+      <a href="#alphabet">查完整字母表 ${icon("arrow")}</a>
+      <a href="#${writingRoute}">${writingLabel} ${icon("arrow")}</a>
+    </div>` : ""}
   </section>`;
+}
+
+function bindCourseFilter() {
+  const section = main.querySelector("#conversation");
+  section.querySelector(".topic-filter").addEventListener("click", event => {
+    const button = event.target.closest("button[data-topic]");
+    if (!button || button.dataset.topic === selectedTopic) return;
+    selectedTopic = button.dataset.topic;
+    section.querySelectorAll("[data-topic]").forEach(option =>
+      option.setAttribute("aria-pressed", String(option === button)));
+    const rows = [...section.querySelectorAll("[data-course-topic]")];
+    rows.forEach(row => { row.hidden = Boolean(selectedTopic && row.dataset.courseTopic !== selectedTopic); });
+    section.querySelector(".topic-count").textContent = `顯示 ${rows.filter(row => !row.hidden).length} 堂會話`;
+  });
 }
 
 function home() {
   const recent = lastStudiedLesson();
   const step = recent ? record(recent).step : 0;
+  const firstLesson = lessonsById.get("hangul-basics");
   return `<section class="hero">
     <div class="hero-copy">
-      <p class="eyebrow"><span></span> 給零基礎的韓語自學課</p>
       <h1 tabindex="-1">從讀懂韓文，<br><em>到開口說韓語</em></h1>
-      <p class="hero-description">把字母拼成音節，聽見每個字的聲音。<br class="desktop-break">接著練習打招呼、問位置和點餐。</p>
+      <p class="hero-description">從拼讀和收音開始，練到點餐、問路與日常對話。</p>
+      <div class="hero-actions">
+        <a class="button primary" href="${recent ? lessonLink(recent, step) : lessonLink(firstLesson, 0)}">${recent ? "繼續學習" : "開始第 1 課"} ${icon("arrow")}</a>
+        <a class="button secondary" href="#review">複習 3 題</a>
+      </div>
       ${recent ? `<p class="resume-summary">
         <strong>上次學到 · ${rich(courseName(recent))}</strong>
         <span>步驟 ${step + 1} / ${recent.group.steps.length} · ${rich(recent.group.steps[step])}</span>
       </p>` : ""}
-      <div class="hero-actions">${recent ? `
-        <a class="button primary" href="${lessonLink(recent, step)}">繼續學習 ${icon("arrow")}</a>
-        <a class="button secondary" href="#guide">查看使用指南</a>
-      ` : `
-        <a class="button primary" href="#start">選我的起點 ${icon("arrow")}</a>
-        <a class="button secondary" href="#courses">查看全部課程</a>
-      `}</div>
-      ${recent ? "" : `<div class="hero-quick-links">
-        <a href="${lessonLink(lessonsById.get("hangul-basics"))}">開始拼讀</a>
-        <a href="#conversation">練習生活會話</a>
+      <div class="hero-quick-links">
+        <a href="#start">選我的起點</a>
+        <a href="#conversation">按情境找會話</a>
       </div>
-      <p class="prerequisite">${icon("bulb")} <span>會話建議先會拼讀音節和辨認基本收音。</span></p>`}
     </div>
     <figure class="hero-figure">
       <div class="glyph-equation">
@@ -270,6 +273,11 @@ function home() {
       <figcaption><span></span> 子音和母音，拼成同一格字 <span></span></figcaption>
     </figure>
   </section>
+  <nav class="study-shortcuts" aria-label="教材查閱">
+    <a href="#alphabet" class="shortcut-letters">${icon("book")}字母表 ${icon("chevron")}</a>
+    <a href="#patterns" class="shortcut-patterns">${icon("chat")}句型索引 ${icon("chevron")}</a>
+    <a href="#short-reading" class="shortcut-reading">${icon("book")}韓語短閱讀 ${icon("chevron")}</a>
+  </nav>
   ${startPoints()}
   <section class="curriculum" id="courses">
     <div class="curriculum-heading">
@@ -307,12 +315,6 @@ function partBlock(parts, shown = parts) {
   </div>`;
 }
 
-function playButton(audio, spoken, label = "播放") {
-  return `<button class="button play-button" type="button" data-audio="${escape(audio)}" aria-pressed="false">
-    ${icon("sound")}<span>${escape(label)}</span>${spoken ? `<span class="sr-only"> ${ko(spoken)}</span>` : ""}
-  </button>`;
-}
-
 function shapeStep(lesson) {
   return `<h2 id="step-title" tabindex="-1">${escape(lesson.core)}</h2>
     <p class="step-lead">${rich(lesson.shapeNote)}</p>
@@ -326,7 +328,8 @@ function shapeStep(lesson) {
       return `<div class="letter-card ${letter.role}">
         ${ko(character, "letter-glyph")}<div><span>${role}名稱</span> ${ko(letter.name)}<p>${rich(lesson.letterHints?.[character] ?? letter.hint)}</p></div>
       </div>`;
-    }).join("")}</div>` : ""}`;
+    }).join("")}</div>` : ""}
+    ${lesson.id === "hangul-basics" ? '<a class="review-link" href="#alphabet">查完整字母表</a>' : ""}`;
 }
 
 function soundStep(lesson) {
@@ -418,9 +421,9 @@ function writingPractice({ example }) {
     </button>`;
 }
 
-function writingPage() {
-  const group = writingGroups[0];
-  const character = group.characters[0];
+function writingPage(requestedLetter) {
+  const group = writingGroups.find(option => option.characters.includes(requestedLetter)) ?? writingGroups[0];
+  const character = group.characters.includes(requestedLetter) ? requestedLetter : group.characters[0];
   const basics = lessonsById.get("hangul-basics");
   const layout = lessonsById.get("hangul-layout");
   return `<div class="lesson-shell writing-page">
@@ -449,10 +452,10 @@ function writingPage() {
       </details>
     </section>
     <section class="lesson-panel">
-      <h2>按類別選字練習</h2>
+      <h2 id="writing-practice-heading" tabindex="-1">按類別選字練習</h2>
       <div class="select-grid writing-category">
         <div><label for="writing-category">字母類別</label><select id="writing-category">
-          ${writingGroups.map(({ title }, index) => `<option value="${index}">${escape(title)}</option>`).join("")}
+          ${writingGroups.map((option, index) => `<option value="${index}"${option === group ? " selected" : ""}>${escape(option.title)}</option>`).join("")}
         </select></div>
       </div>
       <fieldset>
@@ -477,7 +480,8 @@ function bindWriting() {
   const practice = main.querySelector("#writing-practice");
   const selection = main.querySelector("#writing-selection");
   bindHandwritingPad(main.querySelector("#first-handwriting"), "가");
-  const handwriting = bindHandwritingPad(main.querySelector("#letter-handwriting"), writingGroups[0].characters[0]);
+  const selected = choices.querySelector('[aria-pressed="true"]').dataset.letter;
+  const handwriting = bindHandwritingPad(main.querySelector("#letter-handwriting"), selected);
 
   const showLetter = character => {
     handwriting.setTarget(character);
@@ -598,18 +602,6 @@ function conversationPattern({ pattern }) {
       ${playButton(example.audio, example.text)}
     </div>`).join("")}</div>
     ${pattern.listen ? `<h3>${rich(pattern.listen.heading)}</h3>${listeningQuestion(pattern.listen)}` : questionForm(pattern.quiz)}`;
-}
-
-function questionForm(quiz) {
-  return `<form class="pattern-form" id="pattern-form" data-question="${quiz.id}">
-      <fieldset><legend>${rich(quiz.prompt)}</legend>
-        <div class="pattern-choices">${quiz.choices.map((choice, index) => `<label class="choice">
-          <input type="radio" name="expression" value="${index}" required><span>${rich(choice)}</span>
-        </label>`).join("")}</div>
-      </fieldset>
-      <div class="form-actions"><button type="submit" class="button primary">確認答案</button></div>
-      <p class="feedback" role="status"></p>
-    </form>`;
 }
 
 function menuCard(menu) {
@@ -865,11 +857,6 @@ function bindExplorer() {
   update(false);
 }
 
-function updateFeedback(element, message, state) {
-  element.innerHTML = rich(message);
-  element.dataset.state = state;
-}
-
 const audioPlayer = new Audio();
 let activePlayback = null;
 
@@ -912,7 +899,7 @@ function play(button, fallback) {
   audioPlayer.play().catch(() => finish(true));
 }
 
-function bindBuild(lesson, verify) {
+function bindBuild(lesson, verify, rememberQuestion) {
   const form = document.querySelector("#build-form");
   const selected = lesson.build.parts.map(() => "");
   const choices = [...form.querySelectorAll("[data-part]")];
@@ -943,6 +930,7 @@ function bindBuild(lesson, verify) {
   form.addEventListener("submit", event => {
     event.preventDefault();
     const ready = selected.every(Boolean);
+    if (ready) rememberQuestion(lesson.build.id);
     const correct = ready && composeSyllable(selected) === lesson.build.target;
     verify(correct);
     updateFeedback(feedback, correct ? `答對了！${lesson.build.explanation}`
@@ -950,7 +938,7 @@ function bindBuild(lesson, verify) {
   });
 }
 
-function bindListen(listen, verify) {
+function bindListen(listen, verify, rememberQuestion) {
   const form = document.querySelector("#listen-form");
   const mode = document.querySelector("#visual-mode");
   const prompt = document.querySelector("#listen-prompt");
@@ -968,6 +956,7 @@ function bindListen(listen, verify) {
   form.addEventListener("change", () => { verify(false); feedback.textContent = ""; });
   form.addEventListener("submit", event => {
     event.preventDefault();
+    rememberQuestion(listen.id);
     const correct = new FormData(form).get("answer") === listen.answer;
     verify(correct);
     updateFeedback(feedback, correct ? `答對了！${listen.explanation}` : "再試一次。注意題目提示，也可以重播音訊。", correct ? "success" : "retry");
@@ -980,12 +969,13 @@ function bindListen(listen, verify) {
   };
 }
 
-function bindPattern(quiz, verify) {
+function bindPattern(quiz, verify, rememberQuestion) {
   const form = document.querySelector("#pattern-form");
   const feedback = form.querySelector(".feedback");
   form.addEventListener("change", () => { verify(false); feedback.textContent = ""; });
   form.addEventListener("submit", event => {
     event.preventDefault();
+    rememberQuestion(quiz.id);
     const correct = new FormData(form).get("expression") === String(quiz.answer);
     verify(correct);
     updateFeedback(feedback, correct ? `答對了！${quiz.explanation}` : "再看一次題目和本課例句。", correct ? "success" : "retry");
@@ -1032,12 +1022,16 @@ function bindLesson(lesson, step) {
   let verified = record(lesson).done.includes(step);
   const stepStatus = document.querySelector("#step-status");
   const verify = value => { verified = value; stepStatus.textContent = ""; };
+  const rememberQuestion = id => {
+    save(lesson, step, undefined, id);
+    if (!storageAvailable) main.querySelector("#storage-note").hidden = false;
+  };
   const readAnswer = main.querySelector("#read-answer");
   const transcript = main.querySelector("#dialogue-transcript");
   const speaking = main.querySelector("#speaking-done");
   let fallback = null;
 
-  if (main.querySelector("#build-form")) bindBuild(lesson, verify);
+  if (main.querySelector("#build-form")) bindBuild(lesson, verify, rememberQuestion);
   const writingBoard = main.querySelector("#lesson-handwriting");
   if (writingBoard) {
     const disclosure = writingBoard.closest("details");
@@ -1047,8 +1041,8 @@ function bindLesson(lesson, step) {
       else handwriting?.stop();
     });
   }
-  if (main.querySelector("#listen-form")) fallback = bindListen(lesson.listen ?? lesson.pattern.listen, verify);
-  if (main.querySelector("#pattern-form")) bindPattern(lesson.pattern?.quiz ?? lesson.quiz, verify);
+  if (main.querySelector("#listen-form")) fallback = bindListen(lesson.listen ?? lesson.pattern.listen, verify, rememberQuestion);
+  if (main.querySelector("#pattern-form")) bindPattern(lesson.pattern?.quiz ?? lesson.quiz, verify, rememberQuestion);
   if (speaking) bindPractice(lesson, verify);
   if (readAnswer) readAnswer.addEventListener("toggle", () => {
     if (readAnswer.open) verify(true);
@@ -1084,19 +1078,23 @@ function bindLesson(lesson, step) {
 function route({ initial = false } = {}) {
   stopAudio();
   if (storageAvailable) Object.assign(progress, loadProgress());
-  const fragment = location.hash.slice(1);
+  let fragment = location.hash.slice(1);
+  try { fragment = decodeURIComponent(fragment); } catch { /* 保留無法解碼的網址，交由預設頁處理。 */ }
   const [, id, requestedStep] = /^lesson\/([a-z0-9-]+)(?:\/([^/]+))?$/.exec(fragment) ?? [];
   const lesson = lessonsById.get(id);
   const guideMatch = /^guide(?:\/([^/]+))?$/.exec(fragment);
-  const section = lesson?.group.id ?? (guideMatch ? "guide" : fragment);
-  const current = ["reading", "letters", "endings", writingRoute].includes(section) ? "reading"
+  const writingMatch = /^writing(?:\/([^/]+))?$/.exec(fragment);
+  const study = studyTitle(fragment);
+  const section = lesson?.group.id ?? (guideMatch ? "guide" : fragment.split("/")[0]);
+  const current = ["reading", "letters", "endings", "alphabet", writingRoute].includes(section) ? "reading"
     : ["conversation", "syllables", "guide"].includes(section) ? section : "home";
   document.title = lesson ? `${lesson.title}｜韓文小學堂`
     : section === "syllables" ? "音節查詢｜韓文小學堂"
-    : section === writingRoute ? `${writingTitle}｜韓文小學堂`
+    : writingMatch ? `${writingTitle}｜韓文小學堂`
+    : study ? `${study}｜韓文小學堂`
     : guideMatch ? "使用指南｜韓文小學堂" : "韓文小學堂｜從拼讀到生活會話";
   document.querySelectorAll("[data-nav]").forEach(link => {
-    if (link.dataset.nav === current) link.setAttribute("aria-current", lesson || section === writingRoute ? "true" : "page");
+    if (link.dataset.nav === current) link.setAttribute("aria-current", lesson || writingMatch || study ? "true" : "page");
     else link.removeAttribute("aria-current");
   });
   document.querySelector("#header-progress").innerHTML = `${icon("chart")}<span>學習進度</span><strong>${completedCount()} / ${lessons.length}</strong>`;
@@ -1115,15 +1113,45 @@ function route({ initial = false } = {}) {
     return;
   }
 
-  if (fragment === "syllables" || fragment === writingRoute) {
-    if (fragment === writingRoute) {
-      main.innerHTML = writingPage();
+  if (study) {
+    const active = document.activeElement;
+    const glyph = active?.dataset.alphabetGlyph;
+    const sectionLink = active?.dataset.alphabetSection;
+    showStudyPage(main, fragment, {
+      lessonsById, questionBank, play, stopAudio,
+      courseLink(id, label, step) {
+        const course = lessonsById.get(id);
+        return `<a href="${lessonLink(course, step)}">${rich(label ?? courseName(course))}</a>`;
+      },
+      hasAttempted(question) {
+        const attempted = progress[question.lesson.id]?.attempted;
+        return record(question.lesson).done.includes(question.step) ||
+          (Array.isArray(attempted) && attempted.includes(question.id));
+      },
+    });
+    if (!initial) {
+      const control = glyph ? main.querySelector("[data-alphabet-glyph][aria-current]")
+        : sectionLink ? main.querySelector("[data-alphabet-section][aria-current]") : null;
+      if (control) control.focus();
+      else {
+        window.scrollTo(0, 0);
+        main.querySelector("h1").focus({ preventScroll: true });
+      }
+    }
+    return;
+  }
+
+  if (fragment === "syllables" || writingMatch) {
+    if (writingMatch) {
+      main.innerHTML = writingPage(writingMatch[1]);
       bindWriting();
     } else {
       main.innerHTML = syllableExplorer();
       bindExplorer();
     }
-    if (!initial) {
+    if (writingMatch?.[1] && Object.hasOwn(writingStrokes, writingMatch[1])) {
+      main.querySelector("#writing-practice-heading").focus();
+    } else if (!initial) {
       main.querySelector("h1").focus({ preventScroll: true });
       window.scrollTo(0, 0);
     }
@@ -1132,6 +1160,7 @@ function route({ initial = false } = {}) {
 
   if (!lesson) {
     main.innerHTML = home();
+    bindCourseFilter();
     const destination = ["start", "courses", ...groups.map(group => group.id)].includes(fragment)
       ? document.getElementById(fragment).querySelector("h2, h3") : null;
     if (destination) destination.focus();

@@ -1,0 +1,51 @@
+const icons = {
+  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  back: '<path d="M20 12H5m6 6-6-6 6-6"/>',
+  chevron: '<path d="m9 5 7 7-7 7"/>',
+  book: '<path d="M12 6v15m0-15c-2.5-2-6.3-2.5-10-1.4v14c3.7-1.1 7.5-.6 10 1.4 2.5-2 6.3-2.5 10-1.4v-14c-3.7-1.1-7.5-.6-10 1.4Z"/>',
+  chat: '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.6-3.6A8.5 8.5 0 1 1 21 11.5Z"/><path d="M9 11.5h.01m3.5 0h.01m3.5 0h.01"/>',
+  chart: '<path d="M4 19h16M7 15v-4m5 4V8m5 7V5"/>',
+  sound: '<path d="M4 9v6h4l5 4V5L8 9H4Zm13-.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+};
+
+export function icon(name) {
+  return `<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
+}
+
+export function escape(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character]);
+}
+
+export function ko(value, className = "") {
+  return `<span lang="ko" class="${className}">${escape(value)}</span>`;
+}
+
+export function rich(value) {
+  return escape(value).replace(/[ㄱ-ㆎ가-힣]+(?:[ …/＋]+[ㄱ-ㆎ가-힣]+)*/gu, match => `<span lang="ko">${match}</span>`);
+}
+
+export function playButton(audio, spoken, label = "播放") {
+  return `<button class="button play-button" type="button" data-audio="${escape(audio)}" aria-pressed="false">
+    ${icon("sound")}<span>${escape(label)}</span>${spoken ? `<span class="sr-only"> ${ko(spoken)}</span>` : ""}
+  </button>`;
+}
+
+export function questionForm(quiz, id = "pattern-form") {
+  return `<form class="pattern-form" id="${escape(id)}" data-question="${escape(quiz.id)}">
+      <fieldset><legend>${rich(quiz.prompt)}</legend>
+        <div class="pattern-choices">${quiz.choices.map((choice, index) => `<label class="choice">
+          <input type="radio" name="expression" value="${index}" required><span>${rich(choice)}</span>
+        </label>`).join("")}</div>
+      </fieldset>
+      <div class="form-actions"><button type="submit" class="button primary">確認答案</button></div>
+      <p class="feedback" role="status"></p>
+    </form>`;
+}
+
+export function updateFeedback(element, message, state) {
+  element.innerHTML = rich(message);
+  element.dataset.state = state;
+}
