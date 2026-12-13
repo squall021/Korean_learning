@@ -1209,6 +1209,18 @@ document.querySelector(".skip-link").addEventListener("click", event => {
   event.preventDefault();
   main.focus();
 });
-navLinks.forEach(link => link.insertAdjacentHTML("afterbegin", icon(link.dataset.icon)));
+navLinks.forEach(link => {
+  link.insertAdjacentHTML("afterbegin", icon(link.dataset.icon));
+  if (!["home", "guide", "syllables"].includes(link.dataset.nav)) return;
+
+  link.addEventListener("click", event => {
+    if (link.hash !== location.hash || event.button !== 0 ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+    event.preventDefault();
+    window.scrollTo(0, 0);
+    main.querySelector("h1").focus({ preventScroll: true });
+  });
+});
 window.addEventListener("hashchange", () => route());
 route({ initial: true });
