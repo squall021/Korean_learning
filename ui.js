@@ -4,11 +4,14 @@ const icons = {
   chevron: '<path d="m9 5 7 7-7 7"/>',
   home: '<path d="m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9"/>',
   book: '<path d="M12 6v15m0-15c-2.5-2-6.3-2.5-10-1.4v14c3.7-1.1 7.5-.6 10 1.4 2.5-2 6.3-2.5 10-1.4v-14c-3.7-1.1-7.5-.6-10 1.4Z"/>',
+  blocks: '<path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h16v7H4z"/>',
   chat: '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.6-3.6A8.5 8.5 0 1 1 21 11.5Z"/><path d="M9 11.5h.01m3.5 0h.01m3.5 0h.01"/>',
+  bubbles: '<path d="M4 5h12a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-6l-5 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path d="M21 9v7a2 2 0 0 1-2 2h-1v3l-4-3h-3"/>',
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-1.8 5.2-5.2 1.8 1.8-5.2Z"/>',
   chart: '<path d="M4 19h16M7 15v-4m5 4V8m5 7V5"/>',
   sound: '<path d="M4 9v6h4l5 4V5L8 9H4Zm13-.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/>',
+  waveform: '<path d="M3 12h3l2-4 3 8 3-12 3 16 2-8h2"/>',
   check: '<path d="m5 12 4 4L19 6"/>',
 };
 

@@ -121,14 +121,25 @@ function guideLessonLink(id, step = 0) {
 }
 
 function startPoints() {
+  const routeIcons = {
+    start: ko("가"),
+    build: icon("blocks"),
+    sound: icon("waveform"),
+    speak: icon("bubbles"),
+  };
   return `<section class="start-points" id="start">
     <div class="curriculum-heading">
       <div><h2 tabindex="-1">選你的學習起點</h2><p>選一句最像你的描述，也可以直接挑課。</p></div>
     </div>
     <ul class="start-grid" role="list">${guideRoutes.map(route => `<li>
-      <a class="start-card" href="${guideLink(route.id)}" aria-labelledby="start-${route.id}-title"
+      <a class="start-card" data-route="${route.id}" href="${guideLink(route.id)}"
+        aria-labelledby="start-${route.id}-label start-${route.id}-title"
         aria-describedby="start-${route.id}-example start-${route.id}-entry">
         <article>
+          <div class="start-card-label">
+            <span class="start-card-icon" aria-hidden="true">${routeIcons[route.id]}</span>
+            <span id="start-${route.id}-label">${escape(route.short)}</span>
+          </div>
           <h3 id="start-${route.id}-title">${escape(route.title)}</h3>
           <p id="start-${route.id}-example">${rich(route.example)}</p>
           <div class="start-card-entry" id="start-${route.id}-entry">
