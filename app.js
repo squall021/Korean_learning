@@ -30,6 +30,8 @@ const lessonTopic = new Map(conversationTopics.flatMap(topic => topic.lessons.ma
 const topicOptions = [{ id: "", label: "全部" }, ...conversationTopics];
 let selectedTopic = "";
 const main = document.querySelector("main");
+const navLinks = document.querySelectorAll(".site-nav [data-nav]");
+const headerProgress = document.querySelector("#header-progress");
 function numbered(number) {
   return String(number).padStart(2, "0");
 }
@@ -1087,17 +1089,17 @@ function route({ initial = false } = {}) {
   const study = studyTitle(fragment);
   const section = lesson?.group.id ?? (guideMatch ? "guide" : fragment.split("/")[0]);
   const current = ["reading", "letters", "endings", "alphabet", writingRoute].includes(section) ? "reading"
-    : ["conversation", "syllables", "guide"].includes(section) ? section : "home";
+    : ["conversation", "syllables", "guide", "courses"].includes(section) ? section : "home";
   document.title = lesson ? `${lesson.title}｜韓文小學堂`
     : section === "syllables" ? "音節查詢｜韓文小學堂"
     : writingMatch ? `${writingTitle}｜韓文小學堂`
     : study ? `${study}｜韓文小學堂`
     : guideMatch ? "使用指南｜韓文小學堂" : "韓文小學堂｜從拼讀到生活會話";
-  document.querySelectorAll("[data-nav]").forEach(link => {
-    if (link.dataset.nav === current) link.setAttribute("aria-current", lesson || writingMatch || study ? "true" : "page");
+  navLinks.forEach(link => {
+    if (link.dataset.nav === current) link.setAttribute("aria-current", (fragment || "home") === current ? "page" : "true");
     else link.removeAttribute("aria-current");
   });
-  document.querySelector("#header-progress").innerHTML = `${icon("chart")}<span>學習進度</span><strong>${completedCount()} / ${lessons.length}</strong>`;
+  headerProgress.textContent = `${completedCount()} / ${lessons.length}`;
 
   if (guideMatch) {
     const switching = main.querySelector(".guide-nav")?.contains(document.activeElement);
@@ -1196,5 +1198,6 @@ document.querySelector(".skip-link").addEventListener("click", event => {
   event.preventDefault();
   main.focus();
 });
+navLinks.forEach(link => link.insertAdjacentHTML("afterbegin", icon(link.dataset.icon)));
 window.addEventListener("hashchange", () => route());
 route({ initial: true });
