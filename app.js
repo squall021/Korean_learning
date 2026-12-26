@@ -5,13 +5,15 @@ import { conversationLessons, conversationSteps } from "./content/conversation.j
 import { guideRoutes } from "./content/guide.js";
 import { writingGroups, writingIntro, writingStrokes } from "./content/writing.js";
 import { bindHandwritingPad, handwritingPad } from "./handwriting.js";
-import { conversationTopics, reviewQuestions } from "./content/study-tools.js";
+import { conversationTopics } from "./content/study-tools.js";
 import { showStudyPage, studyTitle } from "./study-tools.js";
-import { escape, icon, ko, playButton, questionForm, rich, updateFeedback } from "./ui.js";
+import { checkWriting, escape, icon, ko, playButton, questionForm, rich, updateFeedback } from "./ui.js";
 import { initials, vowels, finals, letters, mixedVowels, doubleFinals, simpleFinalSounds,
   vowelLayout, composeSyllable, splitSyllable } from "./content/letters.js";
 
-const storageKey = "krean-learning.progress.v1";
+import { createStore, activity, answer } from "./records.js";
+import { favoriteButton, makeCatalog, showLearning, tasks } from "./learning.js";
+
 const writingRoute = "writing";
 const writingTitle = "韓文字母書寫";
 const writingLabel = `${writingTitle}（選練）`;
@@ -25,10 +27,18 @@ const groups = [
 ];
 const lessons = groups.flatMap(group => group.lessons.map(lesson => ({ ...lesson, group })));
 const lessonsById = new Map(lessons.map(lesson => [lesson.id, lesson]));
-const questionBank = reviewQuestions(lessons);
+const catalog = makeCatalog(lessons);
+const store = createStore(message => {
+  const warning = document.getElementById("save-warning");
+  warning.hidden = false;
+  warning.textContent = message;
+}, catalog);
+const profile = () => store.data.$study ?? {};
+const favorite = id => favoriteButton(id, profile(), catalog.cards.get(id));
 const lessonTopic = new Map(conversationTopics.flatMap(topic => topic.lessons.map(id => [id, topic.id])));
 const topicOptions = [{ id: "", label: "全部" }, ...conversationTopics];
 let selectedTopic = "";
+let returnToList;
 const main = document.querySelector("main");
 const navLinks = document.querySelectorAll(".site-nav [data-nav]");
 const headerProgress = document.querySelector("#header-progress");
@@ -40,19 +50,8 @@ function lessonLink(lesson, step) {
   return `#lesson/${lesson.id}${step === undefined ? "" : `/${step + 1}`}`;
 }
 
-function loadProgress() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
-    return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
-  } catch {
-    return {};
-  }
-}
-
-const progress = loadProgress();
-
 function record(lesson) {
-  const entry = progress[lesson.id];
+  const entry = store.data[lesson.id];
   const count = lesson.group.steps.length;
   return {
     step: Number.isInteger(entry?.step) && entry.step >= 0 && entry.step < count ? entry.step : 0,
@@ -61,24 +60,26 @@ function record(lesson) {
   };
 }
 
-let storageAvailable = true;
+function save(lesson, step, finished, questionId, passed) {
+  store.update((data,study) => {
+    const entry = data[lesson.id] ?? {};
+    const done = record(lesson).done;
+    if (finished !== undefined) {
+      if (!done.includes(finished)) done.push(finished);
+      activity(study).steps++;
+    }
+    const next = { ...entry, step, done, lastVisited: Date.now() };
+    if (questionId) {
+      const ids = Array.isArray(entry.attempted) ? entry.attempted : [];
+      next.attempted = [...new Set([...ids,questionId])];
+      answer(study,questionId,passed,false);
+    }
+    data[lesson.id] = next;
+  });
+}
 
-function save(lesson, step, done = record(lesson).done, questionId) {
-  const latest = loadProgress();
-  const previous = latest[lesson.id] ?? {};
-  const latestDone = previous.done;
-  const merged = Array.isArray(latestDone) ? [...new Set([...done, ...latestDone])] : done;
-  const attempts = [progress[lesson.id]?.attempted, previous.attempted]
-    .flatMap(items => Array.isArray(items) ? items.filter(item => typeof item === "string") : []);
-  if (questionId) attempts.push(questionId);
-  const entry = { step, done: merged, lastVisited: Date.now() };
-  if (attempts.length) entry.attempted = [...new Set(attempts)];
-  Object.assign(progress, latest, { [lesson.id]: entry });
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(progress));
-  } catch {
-    storageAvailable = false;
-  }
+function updateHeader() {
+  headerProgress.textContent = `${completedCount()} / ${lessons.length}`;
 }
 
 function complete(lesson) {
@@ -92,7 +93,7 @@ function completedCount() {
 function lastStudiedLesson() {
   let recent;
   let lastVisited = 0;
-  for (const [id, entry] of Object.entries(progress)) {
+  for (const [id, entry] of Object.entries(store.data)) {
     const lesson = lessonsById.get(id);
     if (!lesson) continue;
     const { step, done } = record(lesson);
@@ -206,15 +207,24 @@ function guidePage(route) {
   </div>`;
 }
 
-function courseGroup(group) {
+function nextCourse(lesson) {
+  if (lesson && !complete(lesson)) return lesson;
+  const index = lessons.indexOf(lesson);
+  return lessons.slice(index + 1).find(l => !complete(l)) ?? lessons.find(l => !complete(l));
+}
+
+function courseGroup(group, open) {
   const courses = lessons.filter(lesson => lesson.group === group);
   const conversation = group.id === "conversation";
   return `<section class="course-group ${group.id}" id="${group.id}">
-    <div class="group-heading">
+    <h3 class="stage-heading"><button class="group-heading" type="button" aria-expanded="${open}" aria-controls="list-${group.id}">
       <span class="group-icon">${icon(group.icon)}</span>
-      <div><h3 tabindex="-1">${group.title}</h3><p>${group.description}</p></div>
-      <span class="group-count">完成 ${courses.filter(complete).length} / ${courses.length} 堂</span>
-    </div>
+      <span class="group-title">${group.title}<small>${group.description}</small></span>
+      <span class="group-count">${courses.filter(complete).length} / ${courses.length} 堂
+        <progress aria-label="${group.title}進度" value="${courses.filter(complete).length}" max="${courses.length}"></progress>
+      </span>${icon("chevron")}
+    </button></h3>
+    <div class="stage-list" id="list-${group.id}"${open ? "" : " hidden"}>
     ${conversation ? `<div class="topic-filter" role="group" aria-label="依會話情境篩選">
       ${topicOptions.map(topic => `<button class="button secondary" type="button" data-topic="${topic.id}"
         aria-pressed="${topic.id === selectedTopic}" aria-controls="conversation-courses">${topic.label}</button>`).join("")}
@@ -237,10 +247,41 @@ function courseGroup(group) {
       <a href="#alphabet">查完整字母表 ${icon("arrow")}</a>
       <a href="#${writingRoute}">${writingLabel} ${icon("arrow")}</a>
     </div>` : ""}
+    <div class="study-links"><a href="#review/stage/${group.id}">${group.title}・階段複習</a></div>
+    </div>
   </section>`;
 }
 
+function setStage(button, open) {
+  button.setAttribute("aria-expanded",String(open));
+  document.getElementById(button.getAttribute("aria-controls")).hidden = !open;
+}
+
 function bindCourseFilter() {
+  const stages = [...main.querySelectorAll(".group-heading")];
+  const toggle = main.querySelector("#toggle-all");
+  function label() {
+    toggle.textContent = stages.every(el => el.getAttribute("aria-expanded") === "true") ? "全部收合" : "全部展開";
+  }
+  label();
+  toggle.onclick = () => {
+    const open = stages.some(el => el.getAttribute("aria-expanded") !== "true");
+    stages.forEach(el => setStage(el,open));
+    label();
+  };
+  stages.forEach(el => el.onclick = () => {
+    setStage(el,el.getAttribute("aria-expanded") !== "true");
+    label();
+  });
+  main.querySelector(".course-grid").addEventListener("click", event => {
+    const row = event.target.closest(".course-row");
+    if (!row || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    returnToList = {
+      topic:selectedTopic, link:row.hash, top:row.getBoundingClientRect().top,
+      open:stages.filter(el => el.getAttribute("aria-expanded") === "true").map(el => el.closest("section").id),
+    };
+    history.replaceState({ catalog:returnToList }, "");
+  });
   const section = main.querySelector("#conversation");
   section.querySelector(".topic-filter").addEventListener("click", event => {
     const button = event.target.closest("button[data-topic]");
@@ -254,28 +295,34 @@ function bindCourseFilter() {
   });
 }
 
-function home() {
+function home(fragment, saved) {
   const recent = lastStudiedLesson();
-  const step = recent ? record(recent).step : 0;
-  const firstLesson = lessonsById.get("hangul-basics");
-  return `<section class="hero">
+  const next = nextCourse(recent);
+  const done = recent && complete(recent);
+  const number = lessons.indexOf(next) + 1;
+  const start = next ? lessonLink(next,record(next).step) : "#review";
+  const label = !next ? "綜合複習" : !recent || done ? `開始第 ${number} 課` : "繼續學習";
+  const active = groups.some(g => g.id === fragment) ? fragment : next?.group.id ?? "reading";
+  const returning = recent || Object.keys(profile().stats ?? {}).length;
+  return `<section class="hero${returning ? " returning" : ""}">
     <div class="hero-copy">
-      <h1 tabindex="-1">從讀懂韓文，<br><em>到開口說韓語</em></h1>
-      <p class="hero-description">從拼讀和收音開始，練到點餐、問路與日常對話。</p>
+      ${recent ? `<p class="eyebrow"><span></span>已完成 ${completedCount()} / ${lessons.length} 堂</p>
+        <h1 tabindex="-1">${!next ? "全部課程已完成" : done ? "接著學下一課" : "今天繼續學韓語"}</h1>
+        <p class="hero-description">${next ? rich(courseName(next)) : "回顧學過的句型與單字，練習容易答錯的題目。"}</p>
+        ${next ? `<p class="resume-step">步驟 ${record(next).step + 1} / ${next.group.steps.length} · ${next.group.steps[record(next).step]}</p>` : ""}`
+        : `<h1 tabindex="-1">從讀懂韓文，<br><em>到開口說韓語</em></h1>
+        <p class="hero-description">從拼讀和收音開始，練到點餐、問路與日常對話。</p>`}
       <div class="hero-actions">
-        <a class="button primary" href="${recent ? lessonLink(recent, step) : lessonLink(firstLesson, 0)}">${recent ? "繼續學習" : "開始第 1 課"} ${icon("arrow")}</a>
-        <a class="button secondary" href="#review">複習 3 題</a>
+        <a class="button primary" href="${start}">${label} ${icon("arrow")}</a>
+        ${done ? `<a class="button secondary" href="${lessonLink(recent,0)}">複習第 ${lessons.indexOf(recent)+1} 課</a>`
+          : '<a class="button secondary" href="#review">複習 3 題</a>'}
       </div>
-      ${recent ? `<p class="resume-summary">
-        <strong>上次學到 · ${rich(courseName(recent))}</strong>
-        <span>步驟 ${step + 1} / ${recent.group.steps.length} · ${rich(recent.group.steps[step])}</span>
-      </p>` : ""}
       <div class="hero-quick-links">
-        <a href="#start">選我的起點</a>
-        <a href="#conversation">按情境找會話</a>
+        <a href="#${recent ? "courses" : "start"}">${recent ? "課程地圖" : "選我的起點"}</a>
+        <a href="#conversation">按情境找會話</a><a href="#guide">使用指南</a>
       </div>
     </div>
-    <figure class="hero-figure">
+    ${returning ? tasks(profile()) : `<figure class="hero-figure">
       <div class="glyph-equation">
         <div class="hero-tile initial">${ko("ㄱ")}<span class="tile-label">子音</span></div>
         <span class="equation-symbol" aria-hidden="true">+</span>
@@ -284,7 +331,7 @@ function home() {
         <div class="hero-tile result">${ko("가")}<span class="tile-label">音節</span></div>
       </div>
       <figcaption><span></span> 子音和母音，拼成同一格字 <span></span></figcaption>
-    </figure>
+    </figure>`}
   </section>
   <nav class="study-shortcuts" aria-label="教材查閱">
     <a href="#alphabet" class="shortcut-letters">${icon("book")}字母表 ${icon("chevron")}</a>
@@ -299,7 +346,8 @@ function home() {
         <progress id="course-progress" value="${completedCount()}" max="${lessons.length}"></progress>
       </div>
     </div>
-    <div class="course-grid">${groups.map(courseGroup).join("")}</div>
+    <button type="button" class="button secondary" id="toggle-all">全部展開</button>
+    <div class="course-grid">${groups.map(group => courseGroup(group, saved ? saved.open.includes(group.id) : group.id === active)).join("")}</div>
   </section>`;
 }
 
@@ -349,7 +397,8 @@ function soundStep(lesson) {
   return `<h2 id="step-title" tabindex="-1">聽示範，再跟讀</h2>
     <p class="step-lead">${rich(lesson.soundNote ?? "點選播放，先聽一遍，再跟著念。")}</p>
     <div class="sound-list">${lesson.demos.map(demo => `<div class="sound-row">
-      ${ko(demo.text, "sample-glyph")}<p>${demo.pronunciation ? `示範讀法 ${ko(demo.pronunciation)}<br>` : ""}${rich(demo.note)}</p>${playButton(demo.audio, demo.text)}
+      ${ko(demo.text, "sample-glyph")}<p>${demo.pronunciation ? `示範讀法 ${ko(demo.pronunciation)}<br>` : ""}${rich(demo.note)}</p>${lesson.group.id === "vocabulary"
+        ? `<div class="item-actions">${playButton(demo.audio,demo.text)}${favorite(demo.audio)}</div>` : playButton(demo.audio, demo.text)}
     </div>`).join("")}</div>
     ${lesson.letters?.length ? `<details class="disclosure"><summary>另外聽字母名稱</summary>
       <div class="name-list">${lesson.letters.map(character => {
@@ -607,12 +656,13 @@ function conversationText(lesson) {
     </li>`).join("")}</ol>`;
 }
 
-function conversationPattern({ pattern }) {
+function conversationPattern({ pattern, id }) {
   return `<h2 id="step-title" tabindex="-1">${rich(pattern.title)}</h2>
     <p class="step-lead">${rich(pattern.note)}</p>
+    <div class="save-pattern">收藏本課句型 ${favorite(id)}</div>
     <div class="pattern-examples">${pattern.examples.map(example => `<div class="pattern-example">
       <div><p class="dialogue-ko" lang="ko">${escape(example.text)}</p><p class="translation">${rich(example.translation)}</p></div>
-      ${playButton(example.audio, example.text)}
+      <div class="item-actions">${playButton(example.audio, example.text)}${favorite(example.audio)}</div>
     </div>`).join("")}</div>
     ${pattern.listen ? `<h3>${rich(pattern.listen.heading)}</h3>${listeningQuestion(pattern.listen)}` : questionForm(pattern.quiz)}`;
 }
@@ -691,7 +741,7 @@ function studyOverview(lesson) {
         ${example.pronunciation ? `<p class="pronunciation">示範讀法 ${ko(example.pronunciation)}</p>` : ""}
         <p class="translation">${rich(example.note)}</p>
       </div>
-      ${playButton(example.audio, example.text)}
+      <div class="item-actions">${playButton(example.audio, example.text)}${vocabulary ? favorite(example.audio) : ""}</div>
     </li>`).join("")}</ul>`;
 }
 
@@ -727,7 +777,6 @@ function lessonPage(lesson, step) {
           ${renderStep(lesson)}
           <p class="audio-status" role="status" id="audio-status"></p>
         </section>
-        <p class="storage-note" id="storage-note" role="status"${storageAvailable ? " hidden" : ""}>瀏覽器無法儲存進度。關閉或重新整理後，這次紀錄會消失。</p>
         <p class="step-status" id="step-status" role="status"></p>
         <div class="lesson-actions">
           ${step > 0 ? `<a class="button secondary" href="${lessonLink(lesson, step - 1)}">${icon("back")} 上一步</a>` : ""}
@@ -739,18 +788,18 @@ function lessonPage(lesson, step) {
 }
 
 function finishedPage(lesson) {
-  const next = lessons[lessons.indexOf(lesson) + 1];
+  const next = nextCourse(lesson);
   return `<section class="finish-panel">
     <span class="finish-icon">${icon("check")}</span>
     <h1 tabindex="-1">完成本課</h1>
     <p>你已完成「${rich(lesson.title)}」。</p>
     <div class="form-actions">
       ${lesson.id === "hangul-basics" ? `<a class="button secondary" href="#${writingRoute}">${writingLabel}</a>` : ""}
-      ${next ? `<a class="button primary" href="${lessonLink(next)}"><span>下一課 ${rich(next.title)}</span> ${icon("arrow")}</a>` : ""}
+      ${next ? `<a class="button primary" href="${lessonLink(next)}"><span>下一課 ${rich(next.title)}</span> ${icon("arrow")}</a>` : '<a class="button primary" href="#review">綜合複習</a>'}
+      ${lessons.filter(item => item.group === lesson.group).every(complete) ? `<a class="button secondary" href="#review/stage/${lesson.group.id}">階段複習</a>` : ""}
       <a class="button secondary" href="#courses">回課程地圖</a>
     </div>
     <a class="review-link" href="${lessonLink(lesson, 0)}">複習本課</a>
-    ${storageAvailable ? "" : '<p class="storage-note">瀏覽器無法儲存本次進度。</p>'}
   </section>`;
 }
 
@@ -943,8 +992,8 @@ function bindBuild(lesson, verify, rememberQuestion) {
   form.addEventListener("submit", event => {
     event.preventDefault();
     const ready = selected.every(Boolean);
-    if (ready) rememberQuestion(lesson.build.id);
     const correct = ready && composeSyllable(selected) === lesson.build.target;
+    if (ready) rememberQuestion(lesson.build.id,correct,selected.join(""));
     verify(correct);
     updateFeedback(feedback, correct ? `答對了！${lesson.build.explanation}`
       : ready ? `你拼的是 ${result.textContent}。對照目標字，換一個字母再試。` : "請為每個位置選一個字母。", correct ? "success" : "retry");
@@ -969,8 +1018,9 @@ function bindListen(listen, verify, rememberQuestion) {
   form.addEventListener("change", () => { verify(false); feedback.textContent = ""; });
   form.addEventListener("submit", event => {
     event.preventDefault();
-    rememberQuestion(listen.id);
-    const correct = new FormData(form).get("answer") === listen.answer;
+    const value = new FormData(form).get("answer");
+    const correct = value === listen.answer;
+    rememberQuestion(listen.id,correct,value);
     verify(correct);
     updateFeedback(feedback, correct ? `答對了！${listen.explanation}` : "再試一次。注意題目提示，也可以重播音訊。", correct ? "success" : "retry");
     if (correct) transcript.hidden = false;
@@ -988,14 +1038,15 @@ function bindPattern(quiz, verify, rememberQuestion) {
   form.addEventListener("change", () => { verify(false); feedback.textContent = ""; });
   form.addEventListener("submit", event => {
     event.preventDefault();
-    rememberQuestion(quiz.id);
-    const correct = new FormData(form).get("expression") === String(quiz.answer);
+    const value = new FormData(form).get("expression");
+    const correct = value === String(quiz.answer);
+    rememberQuestion(quiz.id,correct,value);
     verify(correct);
     updateFeedback(feedback, correct ? `答對了！${quiz.explanation}` : "再看一次題目和本課例句。", correct ? "success" : "retry");
   });
 }
 
-function bindPractice({ practice }, verify) {
+function bindPractice({ practice }, verify, rememberQuestion) {
   const example = document.querySelector("#practice-example");
   const status = document.querySelector("#practice-sample-status");
   const form = document.querySelector("#writing-form");
@@ -1023,8 +1074,9 @@ function bindPractice({ practice }, verify) {
 
   form.addEventListener("submit", event => {
     event.preventDefault();
-    const answer = new FormData(form).get("answer").normalize("NFC").trim().replace(/[.!?。！？]+$/u, "").trimEnd();
-    const correct = practice.writing.answers.includes(answer);
+    const value = new FormData(form).get("answer").normalize("NFC").trim();
+    const correct = checkWriting(value,practice.writing);
+    rememberQuestion(practice.id,correct,value);
     updateFeedback(feedback, correct ? `答對了！${practice.writing.explanation}`
       : `參考寫法：${practice.writing.answers[0]}。${practice.writing.explanation}`, correct ? "success" : "retry");
     if (correct) verify(true);
@@ -1035,9 +1087,11 @@ function bindLesson(lesson, step) {
   let verified = record(lesson).done.includes(step);
   const stepStatus = document.querySelector("#step-status");
   const verify = value => { verified = value; stepStatus.textContent = ""; };
-  const rememberQuestion = id => {
-    save(lesson, step, undefined, id);
-    if (!storageAvailable) main.querySelector("#storage-note").hidden = false;
+  let lastAnswer;
+  const rememberQuestion = (id,passed,value) => {
+    if (value === lastAnswer) return;
+    lastAnswer = value;
+    save(lesson, step, undefined, id, passed);
   };
   const readAnswer = main.querySelector("#read-answer");
   const transcript = main.querySelector("#dialogue-transcript");
@@ -1056,7 +1110,7 @@ function bindLesson(lesson, step) {
   }
   if (main.querySelector("#listen-form")) fallback = bindListen(lesson.listen ?? lesson.pattern.listen, verify, rememberQuestion);
   if (main.querySelector("#pattern-form")) bindPattern(lesson.pattern?.quiz ?? lesson.quiz, verify, rememberQuestion);
-  if (speaking) bindPractice(lesson, verify);
+  if (speaking) bindPractice(lesson, verify, rememberQuestion);
   if (readAnswer) readAnswer.addEventListener("toggle", () => {
     if (readAnswer.open) verify(true);
   });
@@ -1083,14 +1137,14 @@ function bindLesson(lesson, step) {
     const lastStep = step === lesson.group.steps.length - 1;
     const missing = Array.from(lesson.group.steps.keys()).find(index => !done.includes(index));
     const next = lastStep ? (missing ?? step) : step + 1;
-    save(lesson, next, done);
+    save(lesson, next, step);
     location.hash = lastStep && missing === undefined ? `#lesson/${lesson.id}/done` : lessonLink(lesson, next);
   });
 }
 
 function route({ initial = false } = {}) {
   stopAudio();
-  if (storageAvailable) Object.assign(progress, loadProgress());
+  store.refresh();
   let fragment = location.hash.slice(1);
   try { fragment = decodeURIComponent(fragment); } catch { /* 保留無法解碼的網址，交由預設頁處理。 */ }
   const [, id, requestedStep] = /^lesson\/([a-z0-9-]+)(?:\/([^/]+))?$/.exec(fragment) ?? [];
@@ -1100,8 +1154,11 @@ function route({ initial = false } = {}) {
   const study = studyTitle(fragment);
   const section = lesson?.group.id ?? (guideMatch ? "guide" : fragment.split("/")[0]);
   const current = ["reading", "letters", "endings", "alphabet", writingRoute].includes(section) ? "reading"
+    : ["learning", "review"].includes(section) ? "learning"
+    : section === "vocabulary" ? "courses"
     : ["conversation", "syllables", "guide", "courses"].includes(section) ? section : "home";
   document.title = lesson ? `${lesson.title}｜韓文小學堂`
+    : section === "learning" ? "我的學習｜韓文小學堂"
     : section === "syllables" ? "音節查詢｜韓文小學堂"
     : writingMatch ? `${writingTitle}｜韓文小學堂`
     : study ? `${study}｜韓文小學堂`
@@ -1110,7 +1167,33 @@ function route({ initial = false } = {}) {
     if (link.dataset.nav === current) link.setAttribute("aria-current", (fragment || "home") === current ? "page" : "true");
     else link.removeAttribute("aria-current");
   });
-  headerProgress.textContent = `${completedCount()} / ${lessons.length}`;
+  updateHeader();
+
+  const target = nextCourse(lastStudiedLesson()) ?? lessons[0];
+  const context = {
+    resume: lessonLink(target,record(target).step),
+    store, catalog, groups, complete, favorite, lessonsById, play, stopAudio, updateHeader,
+    completed: completedCount(),
+    courseLink(id,label,step) {
+      const course = lessonsById.get(id);
+      return `<a href="${lessonLink(course,step)}">${rich(label ?? courseName(course))}</a>`;
+    },
+    hasAttempted(question) {
+      if (!question.lesson || question.writing) return false;
+      const attempted = store.data[question.lesson.id]?.attempted;
+      return record(question.lesson).done.includes(question.step) ||
+        (Array.isArray(attempted) && attempted.includes(question.id));
+    },
+    assess(id,passed,reviewing = false) {
+      store.update((_,study) => answer(study,id,passed,reviewing));
+    },
+  };
+  if (section === "learning") {
+    showLearning(main,context,fragment.split("/")[1]);
+    window.scrollTo(0,0);
+    if (!initial) main.querySelector("h1").focus({preventScroll:true});
+    return;
+  }
 
   if (guideMatch) {
     const switching = main.querySelector(".guide-nav")?.contains(document.activeElement);
@@ -1130,18 +1213,7 @@ function route({ initial = false } = {}) {
     const active = document.activeElement;
     const glyph = active?.dataset.alphabetGlyph;
     const sectionLink = active?.dataset.alphabetSection;
-    showStudyPage(main, fragment, {
-      lessonsById, questionBank, play, stopAudio,
-      courseLink(id, label, step) {
-        const course = lessonsById.get(id);
-        return `<a href="${lessonLink(course, step)}">${rich(label ?? courseName(course))}</a>`;
-      },
-      hasAttempted(question) {
-        const attempted = progress[question.lesson.id]?.attempted;
-        return record(question.lesson).done.includes(question.step) ||
-          (Array.isArray(attempted) && attempted.includes(question.id));
-      },
-    });
+    showStudyPage(main, fragment, context);
     if (!initial) {
       const control = glyph ? main.querySelector("[data-alphabet-glyph][aria-current]")
         : sectionLink ? main.querySelector("[data-alphabet-section][aria-current]") : null;
@@ -1172,18 +1244,34 @@ function route({ initial = false } = {}) {
   }
 
   if (!lesson) {
-    main.innerHTML = home();
+    const saved = history.state?.catalog;
+    returnToList = null;
+    if (saved) selectedTopic = saved.topic;
+    main.innerHTML = home(fragment,saved);
     bindCourseFilter();
-    const destination = ["start", "courses", ...groups.map(group => group.id)].includes(fragment)
-      ? document.getElementById(fragment).querySelector("h2, h3") : null;
-    if (destination) destination.focus();
-    else if (!initial) {
+    const row = saved && [...main.querySelectorAll(".course-row")].find(el => el.hash === saved.link);
+    const destination = ["start","courses",...groups.map(group => group.id)].includes(fragment)
+      ? document.getElementById(fragment).querySelector("h2,.group-heading") : null;
+    if (row) {
+      row.focus({preventScroll:true});
+      const restore = () => {
+        if (row.isConnected) window.scrollBy(0,row.getBoundingClientRect().top - saved.top);
+      };
+      restore();
+      document.fonts.ready.then(restore);
+    } else if (destination) {
+      destination.focus({preventScroll:true});
+      document.getElementById(fragment).scrollIntoView({block:"start"});
+    } else if (!initial) {
       main.querySelector("h1").focus({ preventScroll: true });
       window.scrollTo(0, 0);
     }
     return;
   }
 
+  if (history.state?.source) returnToList = history.state.source;
+  if (returnToList?.link === lessonLink(lesson)) history.replaceState({source:returnToList},"");
+  else returnToList = null;
   const index = Number(requestedStep) - 1;
   const count = lesson.group.steps.length;
   const step = Number.isInteger(index) && index >= 0 && index < count ? index : record(lesson).step;
@@ -1205,21 +1293,61 @@ function route({ initial = false } = {}) {
   }
 }
 
+main.addEventListener("click", event => {
+  const back = event.target.closest('.lesson-shell .breadcrumbs a, .finish-panel a[href="#courses"]');
+  if (back && returnToList && back.hash !== "#home" && event.button === 0 &&
+      !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+    event.preventDefault();
+    history.pushState({catalog:returnToList},"",back.hash);
+    route();
+    return;
+  }
+  const button = event.target.closest("[data-favorite]");
+  if (!button) return;
+  const id = button.dataset.favorite;
+  const add = button.getAttribute("aria-pressed") !== "true";
+  store.update((_,study) => {
+    const ids = new Set(study.favorites);
+    if (add) ids.add(id);
+    else ids.delete(id);
+    study.favorites = [...ids];
+  });
+  if (!add && main.querySelector("#favorite-count")) {
+    stopAudio();
+    const item = button.closest("li");
+    const next = item.nextElementSibling ?? item.previousElementSibling;
+    item.remove();
+    main.querySelector("#favorite-count").textContent = `已取消收藏，還有 ${profile().favorites.length} 筆。`;
+    (next?.querySelector("[data-favorite]") ?? main.querySelector(".study-switcher [aria-current]")).focus();
+    return;
+  }
+  for (const control of main.querySelectorAll("[data-favorite]")) {
+    if (control.dataset.favorite !== id) continue;
+    control.setAttribute("aria-pressed",String(add));
+    control.querySelector("span").textContent = add ? "已收藏" : "收藏";
+  }
+});
+
+history.scrollRestoration = "manual";
 document.querySelector(".skip-link").addEventListener("click", event => {
   event.preventDefault();
   main.focus();
 });
 navLinks.forEach(link => {
   link.insertAdjacentHTML("afterbegin", icon(link.dataset.icon));
-  if (!["home", "guide", "syllables"].includes(link.dataset.nav)) return;
 
   link.addEventListener("click", event => {
     if (link.hash !== location.hash || event.button !== 0 ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 
     event.preventDefault();
-    window.scrollTo(0, 0);
-    main.querySelector("h1").focus({ preventScroll: true });
+    if (["home","guide","syllables","learning"].includes(link.dataset.nav)) {
+      window.scrollTo(0,0);
+      main.querySelector("h1").focus({preventScroll:true});
+      return;
+    }
+    history.replaceState(null,"");
+    route();
   });
 });
 window.addEventListener("hashchange", () => route());

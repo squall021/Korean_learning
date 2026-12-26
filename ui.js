@@ -1,4 +1,6 @@
 const icons = {
+  bookmark: '<path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z"/>',
+  repeat: '<path d="M20 9a8 8 0 1 0 0 6M20 4v5h-5"/>',
   arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
   back: '<path d="M20 12H5m6 6-6-6 6-6"/>',
   chevron: '<path d="m9 5 7 7-7 7"/>',
@@ -49,6 +51,11 @@ export function questionForm(quiz, id = "pattern-form") {
       <div class="form-actions"><button type="submit" class="button primary">確認答案</button></div>
       <p class="feedback" role="status"></p>
     </form>`;
+}
+
+export function checkWriting(input, writing) {
+  const answer = input.normalize("NFC").trim().replace(/[.!?。！？]+$/u, "").trimEnd();
+  return writing.answers.includes(answer);
 }
 
 export function updateFeedback(element, message, state) {

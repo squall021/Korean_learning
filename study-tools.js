@@ -3,11 +3,13 @@ import { readingLessons } from "./content/hangul.js";
 import { letterLessons, ruleLessons } from "./content/hangul-path.js";
 import { writingGroups } from "./content/writing.js";
 import { finalExamples, initialExamples, patternIndex, shortReadings } from "./content/study-tools.js";
-import { escape, ko, playButton, questionForm, rich, updateFeedback } from "./ui.js";
+import { pickRound, dayKey, levels } from "./records.js";
+import { solution, origin } from "./learning.js";
+import { checkWriting, escape, ko, playButton, questionForm, rich, updateFeedback } from "./ui.js";
 
 const titles = {
   alphabet: "韓文字母表",
-  review: "複習 3 題",
+  review: "複習",
   patterns: "句型索引",
   "short-reading": "韓語短閱讀",
 };
@@ -116,12 +118,12 @@ function patternsPage(context) {
       <input id="pattern-search" type="search"><p id="pattern-count" role="status">共 ${patternIndex.length} 個句型</p></div>
     <p class="audio-status" id="audio-status" role="status"></p>
     <div class="study-stack">${patternIndex.map(pattern => `<section class="lesson-panel pattern-entry">
-      <h2>${rich(pattern.form)}</h2><p><strong>${rich(pattern.meaning)}</strong></p>
+      <div class="library-heading"><h2>${rich(pattern.form)}</h2>${context.favorite(pattern.lesson)}</div><p><strong>${rich(pattern.meaning)}</strong></p>
       <p class="step-lead">${rich(pattern.note)}</p>
       <div class="pattern-examples">${pattern.examples.map(index => {
         const example = context.lessonsById.get(pattern.lesson).pattern.examples[index];
         return `<div class="pattern-example"><div>${ko(example.text, "dialogue-ko")}<p class="translation">${rich(example.translation)}</p></div>
-          ${playButton(example.audio, example.text, "聽例句")}</div>`;
+          <div class="item-actions">${playButton(example.audio, example.text, "聽例句")}${context.favorite(example.audio)}</div></div>`;
       }).join("")}</div>
       <p class="study-links">${context.courseLink(pattern.lesson, "回課程練句型", 2)}</p>
     </section>`).join("")}</div>`);
@@ -155,49 +157,73 @@ function readingsPage(reading, context) {
 
 const starterIds = ["basics-build-ga", "layout-listen-ga", "batchim-build-gan"];
 
-function sampleQuestions(questions, count) {
-  const pool = [...questions];
-  for (let index = 0; index < Math.min(count, pool.length); index += 1) {
-    const drawn = index + Math.floor(Math.random() * (pool.length - index));
-    [pool[index], pool[drawn]] = [pool[drawn], pool[index]];
+function beginReview(context, mode, group, size) {
+  const { catalog, store, hasAttempted } = context;
+  store.refresh();
+  const stats = store.data.$study?.stats ?? {};
+  const pool = catalog.bank.filter(q => {
+    const stat = stats[q.id];
+    if (mode === "due") return stat?.due <= dayKey();
+    if (mode === "mistakes") return stat?.level === 0;
+    if (mode === "history") return stat?.wrong;
+    if (mode === "stage" && group) return q.lesson?.group === group && (!q.writing || stat);
+    return stat || hasAttempted(q);
+  });
+  if (!mode) {
+    for (const q of [...starterIds.map(id => catalog.questions.get(id)),...catalog.bank]) {
+      if (pool.length >= size) break;
+      if (!pool.includes(q) && !q.writing && !q.reading) pool.push(q);
+    }
   }
-  return pool.slice(0, count);
+  return { questions: pickRound(pool,stats,hasAttempted,size) };
 }
 
-function beginReview(context) {
-  const selected = sampleQuestions(context.questionBank.filter(context.hasAttempted), 3);
-  const starters = starterIds.map(id => context.questionBank.find(question => question.id === id))
-    .filter(question => !selected.includes(question));
-  return { prior: selected.length, questions: [...selected, ...starters.slice(0, 3 - selected.length)] };
-}
-
-function bindReview(main, context) {
+function bindReview(main, context, mode, group) {
   const panel = main.querySelector("#review-panel");
-  let round;
-  let position;
-  let correct;
+  const sizes = main.querySelector(".round-size");
+  let size = 3;
+  let round, position, missed;
 
   function start() {
-    round = beginReview(context);
+    context.stopAudio();
+    sizes.hidden = false;
+    round = beginReview(context,mode,group,size);
     position = 0;
-    correct = 0;
-    showQuestion();
+    missed = [];
+    sizes.querySelectorAll("button").forEach(button => { button.disabled = false; });
+    if (round.questions.length) showQuestion();
+    else panel.innerHTML = `<h2 tabindex="-1">目前沒有待練的題目</h2>
+      <div class="study-links"><a href="#review">綜合複習</a><a href="#learning">我的學習</a></div>`;
   }
+
+  sizes.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button || size === Number(button.value)) return;
+    size = Number(button.value);
+    sizes.querySelectorAll("button").forEach(el => el.setAttribute("aria-pressed",String(el === button)));
+    start();
+  });
 
   function showQuestion() {
     const question = round.questions[position];
-    const description = round.prior === 3 ? "從你作答過的題目抽出這一輪。"
-      : round.prior > 0 ? "這一輪包含做過的題目和入門試練。"
-        : "先試做 3 道入門題。課內作答後，這裡會優先複習做過的題目。";
-    panel.innerHTML = `<h2 tabindex="-1">第 ${position + 1} / ${round.questions.length} 題</h2><p class="step-lead">${description}</p>
+    const stat = context.store.data.$study?.stats?.[question.id];
+    const description = stat ? levels[stat.level] : context.hasAttempted(question) ? "練過的題目" : "試練";
+    panel.innerHTML = `<h2 tabindex="-1">第 ${position + 1} / ${round.questions.length} 題</h2>
+      <p class="step-lead">${description} · ${question.reading?.title ?? question.lesson.group.title}
+        ${round.questions.length < size ? " · 本次依可用題數練習" : ""}</p>
+      ${question.reading ? `<div class="reading-lines">${question.reading.lines.map(([line]) => `<p>${ko(line)}</p>`).join("")}</div>` : ""}
       ${question.audio ? `<div class="listen-actions">
         ${playButton(question.audio, null, "播放題目音訊")}
         <button class="button secondary" type="button" id="review-text-toggle" aria-expanded="false" aria-controls="review-text">${escape(question.alternateLabel ?? "用字形練習")}</button>
       </div>
       <p id="review-text" class="step-lead" hidden>${rich([question.visual, question.transcript].filter(Boolean).join(" "))}</p>` : ""}
       <p class="audio-status" role="status" id="audio-status"></p>
-      ${questionForm(question, "review-answer")}
-      <div id="review-next" class="form-actions" hidden>${context.courseLink(question.lesson.id, "回原課複習", question.step)}
+      ${question.writing ? `<form id="writing-form"><fieldset>
+        <legend>加練韓文輸入</legend><label for="writing-answer">${rich(question.prompt)}</label>
+        <textarea lang="ko" name="answer" id="writing-answer" required rows="2"></textarea></fieldset>
+        <button type="submit" class="button primary">檢查韓文</button><p class="feedback" role="status"></p></form>`
+        : questionForm(question,"review-answer")}
+      <div id="review-next" class="form-actions" hidden>${origin(question,context)}
         <button class="button primary" type="button">${position + 1 === round.questions.length ? "查看結果" : "下一題"}</button></div>`;
     const textToggle = panel.querySelector("#review-text-toggle");
     const visual = panel.querySelector("#review-text");
@@ -219,16 +245,20 @@ function bindReview(main, context) {
     form.addEventListener("submit", event => {
       event.preventDefault();
       if (submit.getAttribute("aria-disabled") === "true") return;
-      const answer = Number(new FormData(form).get("expression"));
-      const passed = answer === question.answer;
-      if (passed) correct += 1;
+      const data = new FormData(form);
+      const passed = question.writing ? checkWriting(data.get("answer"),question.writing)
+        : Number(data.get("expression")) === question.answer;
+      if (!passed) missed.push(question);
+      context.assess(question.id,passed,true);
+      sizes.querySelectorAll("button").forEach(button => { button.disabled = true; });
       updateFeedback(form.querySelector(".feedback"),
-        `${passed ? "答對了！" : `正解是 ${question.choices[question.answer]}。`}${question.explanation}`, passed ? "success" : "retry");
+        `${passed ? "答對了！" : `正解是 ${solution(question)}。`}${question.explanation}`, passed ? "success" : "retry");
       next.hidden = false;
       form.querySelector("fieldset").disabled = true;
       // 讓原本按下確認的焦點留在原位，下一次按 Tab 可從解析後前往下一題。
       submit.textContent = "已作答";
       submit.setAttribute("aria-disabled", "true");
+      next.scrollIntoView({block:"nearest"});
     });
     next.querySelector("button").addEventListener("click", () => {
       context.stopAudio();
@@ -240,10 +270,14 @@ function bindReview(main, context) {
   }
 
   function showResult() {
-    panel.innerHTML = `<h2 tabindex="-1">答對 ${correct} / ${round.questions.length} 題</h2>
-      <ul class="study-links">${[...new Set(round.questions.map(question => question.lesson.id))]
-        .map(id => `<li>${context.courseLink(id)}</li>`).join("")}</ul>
-      <button class="button primary" type="button">再練 3 題</button>`;
+    sizes.hidden = true;
+    panel.innerHTML = `<h2 tabindex="-1">答對 ${round.questions.length - missed.length} / ${round.questions.length} 題</h2>
+      ${missed.length ? `<h3>這次的錯題</h3>
+        <ul class="notebook">${missed.map(q => `<li><strong>${rich(q.prompt)}</strong>
+          <p>正解　${rich(solution(q))}</p><p>${rich(q.explanation)}</p>${origin(q,context)}</li>`).join("")}</ul>`
+        : "<p>全部答對！下次到期時，再練一次加深印象。</p>"}
+      <div class="form-actions"><button class="button primary" type="button">再練一輪</button>
+        <a href="#learning/mistakes">查看錯題本</a><a href="#learning">學習成果</a></div>`;
     panel.querySelector("button").addEventListener("click", () => {
       start();
       panel.querySelector("h2").focus();
@@ -255,8 +289,16 @@ function bindReview(main, context) {
 export function showStudyPage(main, fragment, context) {
   const [page, section, character] = fragment.split("/");
   if (page === "review") {
-    main.innerHTML = studyShell(titles.review, "快速練習拼讀、聽辨或句型。作答後可回原課看示範。", '<section class="lesson-panel" id="review-panel"></section>');
-    bindReview(main, context);
+    const group = context.groups.find(g => g.id === character);
+    const names = new Map([["history","曾錯題複習"],["mistakes","錯題訂正"],["due","到期複習"]]);
+    if (group) names.set("stage",group.title + "・階段複習");
+    const title = names.get(section) ?? "綜合複習";
+    main.innerHTML = studyShell(title, names.has(section) ? "可選擇題量，題目不足時會依實際題數練習。" :
+      "先練錯題與到期題，題目不足時會補入門試練。",
+      `<div class="round-size" role="group" aria-label="每輪題數">${[3,5,10].map(size =>
+        `<button type="button" class="button secondary" value="${size}" aria-pressed="${size === 3}">${size} 題</button>`).join("")}</div>
+       <section class="lesson-panel" id="review-panel"></section>`, '<span aria-hidden="true">›</span><a href="#learning">我的學習</a>');
+    bindReview(main,context,names.has(section) ? section : "",group);
     return;
   }
 
@@ -283,9 +325,13 @@ export function showStudyPage(main, fragment, context) {
   if (page === "short-reading" && reading) {
     for (const question of reading.questions) {
       const form = shell.querySelector(`#reading-${question.id}`);
+      let previous;
       form.addEventListener("submit", event => {
         event.preventDefault();
-        const correct = Number(new FormData(form).get("expression")) === question.answer;
+        const value = Number(new FormData(form).get("expression"));
+        const correct = value === question.answer;
+        if (value !== previous) context.assess(question.id,correct);
+        previous = value;
         updateFeedback(form.querySelector(".feedback"),
           correct ? `答對了！${question.explanation}` : `再試一次。${question.explanation}`, correct ? "success" : "retry");
       });
